@@ -164,7 +164,15 @@ async function pendingPilotItems(reviewAll=false){
      shopId:String(p.shopId),itemId:String(p.itemId),
      sourceUrl:'https://shopee.com.br/product/'+p.shopId+'/'+p.itemId
     }));
-    return {items:pending.slice(0,500),all:data.candidates?.length||0};
+    // Uma oferta repetida no catálogo não deve impedir a captura dos demais anúncios.
+    const distinct=new Map();
+    for(const item of pending){
+     if(!/^\d{1,24}$/.test(item.shopId)||!/^\d{1,24}$/.test(item.itemId))continue;
+     const key=item.shopId+':'+item.itemId;
+     if(!distinct.has(key))distinct.set(key,item);
+    }
+    const items=[...distinct.values()].slice(0,500);
+    return {items,all:data.candidates?.length||0,duplicates:pending.length-distinct.size};
    }catch{return {error:'Falha ao consultar o painel ADM.'}}
   },args:[reviewAll]
  });
@@ -172,10 +180,15 @@ async function pendingPilotItems(reviewAll=false){
  if(!data||data.error)throw Error(data?.error||'Sem resposta da aba Vivi.');
  return {adminTabId:tab.id,...data};
 }
+let batchStarting=false;
+let batchNotice='';
 async function refreshBatchUI(){
+ if(batchStarting||batchNotice)return;
  try{
   const answer=await chrome.runtime.sendMessage({type:'viviBatchGet'});
-  const batch=answer?.info;
+  if(batchStarting||batchNotice)return;
+  if(!answer?.ok)throw Error(answer?.error||'Falha na comunicação com a extensão.');
+  const batch=answer.info;
   if(!batch){
    el('batchState').textContent='Abra o painel ADM e inicie a captura dos anúncios pendentes.';
    el('batchPause').hidden=true;
@@ -193,10 +206,12 @@ async function refreshBatchUI(){
    (r.status==='saved'?' ('+r.photos+' fotos, '+r.chars+' caracteres)':' — '+(r.reason||r.status))
   ).join('\n');
  }catch{
-  el('batchState').textContent='Não foi possível consultar o andamento do lote.';
+  if(!batchStarting&&!batchNotice)el('batchState').textContent='Não foi possível consultar o andamento do lote.';
  }
 }
 el('batchRun').addEventListener('click',async()=>{
+ if(batchStarting)return;
+ batchStarting=true;batchNotice='';
  el('batchRun').disabled=true;
  el('batchState').textContent='Preparando lista do catálogo…';
  try{
@@ -205,7 +220,8 @@ el('batchRun').addEventListener('click',async()=>{
   if(!granted)throw Error('O Chrome não concedeu acesso às páginas Shopee.');
   const plan=await pendingPilotItems(el('batchAll').checked);
   if(plan.items.length===0){
-   el('batchState').textContent='Todos os '+plan.all+' produtos do catálogo já têm fotos e descrição de teste.';
+   batchNotice='Nenhum anúncio pendente elegível no catálogo ('+plan.all+' ofertas).';
+   el('batchState').textContent=batchNotice;
    return;
   }
   const answer=await chrome.runtime.sendMessage({
@@ -214,10 +230,14 @@ el('batchRun').addEventListener('click',async()=>{
   if(!answer?.ok)throw Error(answer?.error||'Não foi possível iniciar o lote.');
   el('batchState').textContent='Iniciado: '+answer.count+
    ' anúncios pendentes. O Chrome abrirá cada produto e tentará salvar na Vivi.';
-  await refreshBatchUI();
  }catch(error){
-  el('batchState').textContent=String(error?.message||error);
- }finally{el('batchRun').disabled=false;}
+  batchNotice=String(error?.message||error);
+  el('batchState').textContent=batchNotice;
+ }finally{
+  batchStarting=false;
+  el('batchRun').disabled=false;
+  if(!batchNotice)await refreshBatchUI();
+ }
 });
 el('batchPause').addEventListener('click',async()=>{
  await chrome.runtime.sendMessage({type:'viviBatchStop'});

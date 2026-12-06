@@ -27,7 +27,7 @@ test('extensão suporta lote do catálogo e sessão contínua limitada',()=>{
  const manifest=JSON.parse(read('tools/vivi-shopee-extension/manifest.json'));
  assert.match(batch,/const MAX_ITEMS=500;/);
  assert.match(background,/const MAX_PER_SESSION=20;/);
- assert.equal(manifest.version,'0.8.0');
+ assert.equal(manifest.version,'0.8.1');
 });
 test('a ficha pública continua expondo galerias e descrições sem entregar comissões',()=>{
  const mapper=read('ofertas-da-vivi/lib/db.js');

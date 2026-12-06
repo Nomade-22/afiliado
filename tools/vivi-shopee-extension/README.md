@@ -1,5 +1,9 @@
 # Vivi · Captura Shopee desktop (catálogo)
 
+## Versão 0.8.1
+
+Corrige o início do lote quando duas ofertas do catálogo apontam ao mesmo anúncio Shopee. Cada par loja/item entra uma única vez na fila, sem apagar ofertas. O erro de início permanece visível em vez de desaparecer na atualização automática do status.
+
 ## Versão 0.8.0
 
 O painel ADM de importação agora consulta os anúncios ativos do catálogo, sem a restrição anterior de 20 produtos. Na extensão, abra a aba ADM autenticada, selecione **Capturar pendentes do catálogo** e, para a primeira rodada de recuperação, marque **Revisar também produtos que já têm fotos**. A execução abre os produtos sequencialmente, até 500 por lote. O modo contínuo de navegação permanece limitado a 20 por sessão.
