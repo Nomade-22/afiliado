@@ -12,7 +12,7 @@ export async function GET(request){
   if(!sql)throw Error('Banco indisponível');
   const light=new URL(request.url).searchParams.get('view')==='queue';
   const [products,runs,captures]=await Promise.all([
-   sql`SELECT id,title,item_id,shop_id,image,product_images,
+   sql`SELECT id,title,item_id,shop_id,image,product_images,product_video_url,
     COALESCE(LENGTH(TRIM(product_description)),0) AS description_chars
     FROM vivi_offers
     WHERE active=TRUE AND item_id ~ '^[0-9]{1,24}$'
@@ -38,7 +38,7 @@ export async function GET(request){
     itemId:p.item_id,shopId:p.shop_id,
     sourceUrl:'https://shopee.com.br/product/'+p.shop_id+'/'+p.item_id,
     cover:p.image,descriptionChars:Number(p.description_chars||0),
-    galleryCount:galleryCount(p.product_images),galleryNeedsReview:(()=>{try{return [p.image,...JSON.parse(p.product_images||'[]')].some(u=>/_tn(?:\.|$)|@resize_w\d+|_\d+x\d+/i.test(u))}catch{return true}})()})),
+    galleryCount:galleryCount(p.product_images),hasVideo:Boolean(p.product_video_url),galleryNeedsReview:(()=>{try{return [p.image,...JSON.parse(p.product_images||'[]')].some(u=>/_tn(?:\.|$)|@resize_w\d+|_\d+x\d+/i.test(u))}catch{return true}})()})),
    captures:captures.filter(c=>products.some(p=>p.id===c.offer_id)).map(c=>({
     offerId:c.offer_id,itemId:c.item_id,shopId:c.shop_id,title:c.title,
     description:c.description,images:(()=>{try{const v=JSON.parse(c.images_json||'[]');return Array.isArray(v)?v:[]}catch{return []}})(),

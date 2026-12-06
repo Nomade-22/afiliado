@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Vivi · Captura Rápida Shopee",
-  "version": "0.8.1",
-  "description": "Captura de fotos e descrições do catálogo ativo da Vivi, com prioridade para imagens de maior resolução.",
+  "version": "0.9.0",
+  "description": "Captura de fotos, descrições e links públicos de vídeo do catálogo ativo da Vivi, com prioridade para imagens de maior resolução.",
   "permissions": [
     "activeTab",
     "scripting",

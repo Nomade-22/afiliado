@@ -47,6 +47,7 @@ export async function getDB(){
     affiliate_status TEXT DEFAULT 'legacy',
     product_description TEXT,
     product_images TEXT,
+    product_video_url TEXT,
     stock_quantity INTEGER,
     updated_from_api_at TIMESTAMPTZ
   )`;
@@ -83,6 +84,7 @@ export async function getDB(){
     ADD COLUMN IF NOT EXISTS affiliate_status TEXT DEFAULT 'legacy',
     ADD COLUMN IF NOT EXISTS product_description TEXT,
     ADD COLUMN IF NOT EXISTS product_images TEXT,
+    ADD COLUMN IF NOT EXISTS product_video_url TEXT,
     ADD COLUMN IF NOT EXISTS stock_quantity INTEGER,
     ADD COLUMN IF NOT EXISTS updated_from_api_at TIMESTAMPTZ`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS vivi_offers_unique_identity ON vivi_offers (dedupe_key) WHERE dedupe_key IS NOT NULL`;
@@ -192,6 +194,7 @@ export const mapOffer=o=>{
  sales:numberOrNull(o.sales),ratingStar:numberOrNull(o.rating_star),
  internalCode:o.internal_code??null,importedAt:o.imported_at??null,affiliateStatus:o.affiliate_status??'legacy',
  description:o.product_description??null,
+ video:o.product_video_url??null,
  images:(()=>{try{const v=JSON.parse(o.product_images||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,16):[]}catch{return []}})(),
  stockQuantity:o.stock_quantity??null,updatedFromApiAt:o.updated_from_api_at??null,
  affiliateLinkSource:o.affiliate_link_source??null,

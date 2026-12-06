@@ -21,6 +21,17 @@ function parsedImage(raw){
   return u.toString();
  }catch{return null}
 }
+function parsedVideo(raw){
+ if(typeof raw!=='string'||!raw||raw.length>1200)return null;
+ try{
+  const u=new URL(raw);
+  if(u.protocol!=='https:'||u.username||u.password||u.port||u.search)return null;
+  if(!/(^|\.)(?:vod|video)\.susercontent\.com$/i.test(u.hostname)&&
+     !['cvf.shopee.com.br','cf.shopee.com.br'].includes(u.hostname))return null;
+  if(!/\.(mp4|webm)$/i.test(u.pathname))return null;
+  u.hash='';return u.href;
+ }catch{return null}
+}
 function sourceMatches(url,shopId,itemId){
  try{
   const u=new URL(url);
@@ -51,14 +62,15 @@ export async function POST(request){
  if(!/^\d{1,24}$/.test(String(shopId||''))||!/^\d{1,24}$/.test(String(itemId||'')))return reply({error:'IDs do anúncio não identificados.'},400);
  if(!sourceMatches(String(data.sourceUrl||''),String(shopId),String(itemId)))return reply({error:'O link da captura não corresponde aos IDs do anúncio.'},400);
  const description=typeof data.description==='string'?data.description.trim().slice(0,12000):'';
+ const video=parsedVideo(data.video);
  const images=Array.isArray(data.images)?data.images.slice(0,40):[];
  const valid=images.map(parsedImage).filter(Boolean);
  const unique=mergeGallery(valid).slice(0,16);
- if(description.length<25&&unique.length===0)return reply({error:'A extensão não conseguiu recuperar uma descrição válida ou imagem do anúncio. Não salvamos resultados vazios.'},422);
+ if(description.length<25&&unique.length===0&&!video)return reply({error:'A extensão não conseguiu recuperar uma descrição válida ou imagem do anúncio. Não salvamos resultados vazios.'},422);
  try{
   const sql=await getDB();
   if(!sql)return reply({error:'Banco indisponível.'},503);
-  const candidates=await sql`SELECT id,item_id,shop_id,title,image,product_images,product_description FROM vivi_offers WHERE active=TRUE AND item_id=${itemId} AND shop_id=${shopId}
+  const candidates=await sql`SELECT id,item_id,shop_id,title,image,product_images,product_description,product_video_url FROM vivi_offers WHERE active=TRUE AND item_id=${itemId} AND shop_id=${shopId}
    AND item_id ~ '^[0-9]{1,24}$' AND shop_id ~ '^[0-9]{1,24}$'
    ORDER BY CASE WHEN LOWER(title) LIKE '%play & joy%' THEN 0 ELSE 1 END,
    updated_at DESC LIMIT 1`;
@@ -78,17 +90,20 @@ export async function POST(request){
   const coverChanged=nextCover!==matched.image;
   const galleryChanged=JSON.stringify(gallery)!==JSON.stringify(parseGallery(matched.product_images));
   const descriptionChanged=nextDescription!==matched.product_description;
+  const nextVideo=video||matched.product_video_url||null;
+  const videoChanged=nextVideo!==(matched.product_video_url||null);
   // Compare-and-set avoids overwriting changes from a simultaneous sync.
-  const updated=galleryChanged||descriptionChanged||coverChanged?await sql`UPDATE vivi_offers SET
+  const updated=galleryChanged||descriptionChanged||coverChanged||videoChanged?await sql`UPDATE vivi_offers SET
    product_images=CASE WHEN ${galleryChanged} THEN ${JSON.stringify(gallery)} ELSE product_images END,
-   product_description=${nextDescription},image=${nextCover}
+   product_description=${nextDescription},image=${nextCover},product_video_url=${nextVideo}
    WHERE id=${matched.id} AND shop_id=${shopId} AND item_id=${itemId} AND active=TRUE
     AND product_images IS NOT DISTINCT FROM ${matched.product_images}
     AND product_description IS NOT DISTINCT FROM ${matched.product_description}
     AND image IS NOT DISTINCT FROM ${matched.image}
+    AND product_video_url IS NOT DISTINCT FROM ${matched.product_video_url}
    RETURNING id`:[{id:matched.id}];
   if(!updated.length)return reply({error:'Produto alterado durante a captura. Tente novamente.'},409);
-  if(galleryChanged||descriptionChanged||coverChanged)invalidatePublicProducts([matched.id]);
+  if(galleryChanged||descriptionChanged||coverChanged||videoChanged)invalidatePublicProducts([matched.id],{catalog:galleryChanged||coverChanged});
   if(!previous||bestDescription!==previous.description||JSON.stringify(bestImages)!==JSON.stringify(parseGallery(previous.images_json)))await sql`INSERT INTO vivi_extension_test_captures
    (offer_id,item_id,shop_id,title,description,images_json,source_url,duplicate_images_removed,captured_at)
    VALUES (${matched.id},${itemId},${shopId},${matched.title},${bestDescription},${JSON.stringify(bestImages)},${data.sourceUrl},${removed},NOW())
@@ -98,7 +113,7 @@ export async function POST(request){
    WHERE vivi_extension_test_captures.shop_id=EXCLUDED.shop_id AND vivi_extension_test_captures.item_id=EXCLUDED.item_id`;
   return reply({ok:true,offerId:matched.id,title:matched.title,
    descriptionChars:String(nextDescription||'').length,imageCount:gallery.length,
-   duplicatesRemoved:removed,publicStorefrontChanged:galleryChanged||descriptionChanged||coverChanged,
+   duplicatesRemoved:removed,publicStorefrontChanged:galleryChanged||descriptionChanged||coverChanged||videoChanged,videoSaved:Boolean(nextVideo),
    descriptionPending:String(nextDescription||'').length<25});
 
  }catch(error){

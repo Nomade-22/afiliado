@@ -10,6 +10,8 @@ const number=n=>Number(n).toLocaleString('pt-BR');
 const onlyHTTPS=value=>{try{const u=new URL(value);return u.protocol==='https:'}catch{return false}};
 export default function ProductDetail({offer,themeSettings={}}){
  const [selected,setSelected]=useState(0);
+ const [showVideo,setShowVideo]=useState(false);
+ const [videoError,setVideoError]=useState(false);
  const photos=useMemo(()=>mergeGallery([offer.image],offer.images||[]).slice(0,16),[offer.images,offer.image]);
  const {price,priceMax,description,stockQuantity:stock,sales,ratingStar:rating,shopName:shop,discount}=offer;
  const code=offer.internalCode||'Não atribuído';
@@ -27,6 +29,11 @@ export default function ProductDetail({offer,themeSettings={}}){
     {photos.length>1&&<div className="vivi-product-thumbs">{photos.map((p,i)=><button key={p} type="button"
       className={selected===i?'selected':''} onClick={()=>{trackEvent('gallery_click',{...itemParams(offer),photo_index:i+1});setSelected(i)}} aria-label={'Foto '+(i+1)}>
       <img src={p} alt="" loading="lazy"/></button>)}</div>}
+    {offer.video&&<div style={{marginTop:12}}>
+      {!showVideo?<button type="button" onClick={()=>{setShowVideo(true);trackEvent('product_video_open',itemParams(offer))}} style={{padding:'10px 16px',border:'1px solid currentColor',borderRadius:10,background:'transparent',cursor:'pointer'}}>▶ Assistir vídeo do produto</button>:
+       videoError?<p>Vídeo indisponível no momento. Confira na Shopee.</p>:
+       <video src={offer.video} controls playsInline preload="none" referrerPolicy="no-referrer" style={{width:'100%',maxHeight:420,borderRadius:10}} onError={()=>setVideoError(true)}/>}
+    </div>}
     <div className="vivi-product-photo-caption"><Images size={16}/>{photos.length} foto(s) disponível(is) · Galeria conforme os dados recebidos</div>
    </section>
    <section className="vivi-product-info">
