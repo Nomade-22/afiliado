@@ -6,7 +6,7 @@
  'use strict';
  const ADMIN_ORIGIN='https://ofertas-da-vivi.vercel.app';
  const KEY='viviPilotBatch';
- const MAX_ITEMS=20;
+ const MAX_ITEMS=500;
  let processing=false;
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const numeric=value=>/^\d{1,24}$/.test(String(value||''));
@@ -93,7 +93,7 @@
   return {...best,
    // Uma fonte pode fornecer as fotos e outra a descrição. Preservar cada campo.
    description:newDesc.length>oldDesc.length?newDesc:oldDesc,
-   images:newImages.length>oldImages.length?newImages:oldImages,
+   images:newImages.length>oldImages.length||(newImages.length===oldImages.length&&newImages.filter(u=>/_tn(?:\.|$)|@resize_w\d+|_\d+x\d+/i.test(u)).length<oldImages.filter(u=>/_tn(?:\.|$)|@resize_w\d+|_\d+x\d+/i.test(u)).length)?newImages:oldImages,
    sourceUrl:item.sourceUrl,
    duplicateImagesRemoved:Math.max(Number(best.duplicateImagesRemoved||0),Number(incoming.duplicateImagesRemoved||0))};
  }
