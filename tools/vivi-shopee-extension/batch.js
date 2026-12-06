@@ -126,6 +126,31 @@
     try{
      const results=await chrome.scripting.executeScript({target:{tabId},files:['capture-page.js']});
      const captured=results?.[0]?.result;
+     if(sameItemCapture(captured,item)&&Array.isArray(captured.images)&&captured.images.some(u=>/_tn(?:\.|$)|@resize_w\d+|_\d+x\d+/i.test(u))){
+      // Testar a versão original apenas no CDN Shopee e só substituir após
+      // confirmar que a imagem realmente carrega em uma resolução superior.
+      try{
+       const upgrades=await chrome.scripting.executeScript({target:{tabId},func:async urls=>{
+        const measure=url=>new Promise(resolve=>{
+         const img=new Image();const timer=setTimeout(()=>resolve(0),3500);
+         img.onload=()=>{clearTimeout(timer);resolve(img.naturalWidth*img.naturalHeight)};
+         img.onerror=()=>{clearTimeout(timer);resolve(0)};img.src=url;
+        });
+        return Promise.all(urls.map(async url=>{
+         try{
+          const u=new URL(url);
+          if(u.protocol!=='https:'||!u.hostname.endsWith('.img.susercontent.com'))return url;
+          const clean=u.pathname.replace(/(_tn|@resize_w\d+_n[lq]|_\d+x\d+)(?=\.|$)/gi,'');
+          if(clean===u.pathname)return url;
+          u.pathname=clean;
+          const [original,small]=await Promise.all([measure(u.href),measure(url)]);
+          return original>small&&original>=640000?u.href:url;
+         }catch{return url}
+        }));
+       },args:[captured.images]});
+       if(Array.isArray(upgrades?.[0]?.result))captured.images=upgrades[0].result;
+      }catch{}
+     }
      best=mergeSameItemCapture(best,captured,item);
      if(best&&validCapture(best,item))return {payload:best,partial:false};
     }catch{
