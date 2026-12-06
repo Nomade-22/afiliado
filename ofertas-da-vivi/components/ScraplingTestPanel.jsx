@@ -23,6 +23,7 @@ export default function ScraplingTestPanel(){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [expanded,setExpanded]=useState({});
+ const [showAll,setShowAll]=useState(false);
  const [captureJson,setCaptureJson]=useState('');
  const [sending,setSending]=useState(false);
  const automaticSaveStarted=useRef(false);
@@ -47,7 +48,7 @@ export default function ScraplingTestPanel(){
    if(pending?.active&&!pending.acknowledged){
     delete cardCaptureRequests.current[requestId];
     setCardCaptures(prev=>({...prev,[key]:{status:'error',
-     text:'Extensão Vivi não detectada. Atualize a extensão para a versão 0.8.0, recarregue o painel e tente novamente.'}}));
+     text:'Extensão Vivi não detectada. Atualize a extensão para a versão 0.9.0 ou mais recente, recarregue o painel e tente novamente.'}}));
    }
   },3000);
  }
@@ -275,30 +276,38 @@ export default function ScraplingTestPanel(){
    photos:items.reduce((n,x)=>n+(x.images||[]).length,0),
    described:items.filter(x=>x.description?.trim()).length};
  },[report]);
+ const candidates=data?.candidates||[];
+ const groups=new Map();
+ for(const item of candidates){
+  const shopId=String(item.shopId),itemId=String(item.itemId);
+  if(!/^\d{1,24}$/.test(shopId)||!/^\d{1,24}$/.test(itemId))continue;
+  const key=shopId+':'+itemId,complete=Number(item.descriptionChars||0)>=25&&Number(item.galleryCount||0)>=1;
+  if(!groups.has(key)||complete)groups.set(key,{item,complete});
+ }
+ const pending=[...groups.values()].filter(group=>!group.complete).map(group=>group.item);
+ const visibleCandidates=showAll?candidates:pending;
  return <div className="vivi-scrapling-test">
   <section className="admin-card vivi-scrapling-intro">
    <div className="admin-card-title">
-    <h2><FlaskConical size={22}/> Atualização de produtos Shopee</h2>
+    <h2><RefreshCw size={22}/> Atualização de fotos, descrições e vídeos</h2>
    </div>
    <p>O catálogo reúne <b>produtos ativos da loja</b> para capturar fotos e descrições diretamente dos anúncios públicos da Shopee.</p>
-   <p className="muted-text">As capturas anteriores foram incorporadas ao catálogo. As novas capturas agora completam automaticamente as fotos e descrições dos mesmos anúncios, preservando informações melhores.</p>
+   <p className="muted-text">No computador, abra a extensão Vivi 0.9.0 ou mais recente e escolha Capturar pendentes do catálogo. Apenas anúncios ativos sem descrição suficiente ou sem galeria serão pesquisados. Para buscar vídeo ou melhorar fotos de um produto completo, abra o anúncio e capture individualmente.</p>
    <div className="vivi-scrapling-safety">
-    <ShieldCheck size={19}/> <span><b>Captura protegida.</b> O histórico fica separado. Só as fotos e descrições válidas são sincronizadas com o produto existente. Preços, links de afiliado, comissões e capas não são alterados.</span>
+    <ShieldCheck size={19}/> <span><b>Captura protegida.</b> O histórico fica separado. Só fotos, descrições e vídeos válidos são sincronizados com o produto existente. Preços, links de afiliado, comissões e capas não são alterados.</span>
    </div>
    <div className="vivi-scrapling-actions">
     <button type="button" className="btn btn-outline" onClick={load} disabled={busy}>
      <RefreshCw size={17}/> {busy?'Consultando…':'Atualizar resultados'}
     </button>
-    <a className="btn btn-primary" href={ACTIONS} target="_blank" rel="noopener noreferrer">
-     <FlaskConical size={17}/> Ver execuções no GitHub <ExternalLink size={14}/>
-    </a>
+    <span className="muted-text">{data?pending.length+' anúncio(s) pendente(s) · '+(groups.size-pending.length)+' completo(s)':''}</span>
    </div>
-   <p className="vivi-scrapling-hint">O relatório é atualizado automaticamente. A execução do GitHub só indica que o coletor rodou, não que a Shopee liberou as fotos e descrições. Repetir a mesma coleta sem mudar a estratégia provavelmente produzirá o mesmo resultado.</p>
+   <p className="vivi-scrapling-hint">A ausência de vídeo não torna o anúncio pendente: nem todo produto possui vídeo. A janela de atualização manual continua disponível para qualquer anúncio.</p>
   </section>
   {error&&<div className="vivi-notice vivi-notice-error" role="alert"><AlertTriangle size={19}/>{error}</div>}
-  <section className="admin-card vivi-mobile-capture-card">
-   <div className="admin-card-title"><h2><Smartphone size={22}/> Capturar pelo celular Android</h2></div>
-   <p className="muted-text">O favorito atualizado captura <b>fotos e descrição</b> e envia automaticamente para o teste ao ser acionado no anúncio carregado. O sistema registra a captura e usa informações válidas para completar automaticamente fotos e descrição do produto correspondente.</p>
+  <details className="admin-card vivi-mobile-capture-card" open={isAndroid||undefined}>
+   <summary style={{cursor:'pointer',fontWeight:700}}>Capturar pelo celular Android (alternativa)</summary>
+   <p className="muted-text">O favorito atualizado captura <b>fotos e descrição</b> e envia automaticamente para o catálogo ao ser acionado no anúncio carregado. O sistema registra a captura e usa informações válidas para completar automaticamente fotos e descrição do produto correspondente.</p>
    <button className="btn btn-outline" type="button" onClick={copyMobileBookmarklet}>
     <Copy size={17}/> Copiar código leve para Android
    </button>
@@ -308,7 +317,7 @@ export default function ScraplingTestPanel(){
     <li>Abra <b>⋮ → Favoritos</b>, encontre o favorito salvo e escolha <b>Editar</b>. Dê o nome <b>Capturar Vivi</b> e substitua a URL pelo código copiado acima.</li>
     <li>Abra um dos <b>anúncios ativos</b> da Shopee que aparecem abaixo e espere as fotos e a descrição carregarem. O capturador também reconhece endereços <b>/opaanlp/</b>, comuns no celular.</li>
     <li>Toque na barra de endereço, digite <b>Capturar Vivi</b> e toque na <b>sugestão com estrela</b> (não faça uma pesquisa comum).</li>
-    <li>Ao executar o favorito atualizado, uma captura com fotos e descrição será <b>enviada e salva automaticamente no teste</b>. Se a sessão tiver expirado, faça login uma vez; o envio será retomado. Para capturas incompletas, você poderá revisar e usar <b>Enviar ao teste da Vivi</b>.</li>
+    <li>Ao executar o favorito atualizado, uma captura com fotos e descrição será <b>enviada e salva automaticamente no catálogo</b>. Se a sessão tiver expirado, faça login uma vez; o envio será retomado. Para capturas incompletas, você poderá revisar e usar <b>Enviar ao teste da Vivi</b>.</li>
    </ol>
    <div className="vivi-mobile-open-note">
     <strong>Etapa 1 — Abrir no Chrome sem chamar o app Shopee</strong>
@@ -318,9 +327,9 @@ export default function ScraplingTestPanel(){
    </div>
    {openLinkMessage&&<p className="vivi-mobile-capture-feedback" role="status">{openLinkMessage}</p>}
    <p className="vivi-scrapling-hint">No envio automático, o resultado aparece na comparação abaixo. Caso faltem fotos ou descrição, o favorito mantém a janela para tentar novamente ou enviar manualmente. A vitrine recebe somente fotos e descrições novas validadas por ID do anúncio.</p>
-  </section>
+  </details>
   <section id="vivi-capture-import-panel" className="admin-card vivi-extension-test-card">
-   <div className="admin-card-title"><h2><Images size={22}/> Comparar dados capturados</h2></div>
+   <div className="admin-card-title"><h2><Images size={22}/> Captura recebida e importação manual</h2></div>
    <p className="muted-text">Os dados enviados pelo celular aparecem automaticamente abaixo. Confira antes de salvar. Também é possível colar o resultado da extensão no computador.</p>
    <div className="vivi-extension-test-stats">
     <span><b>{extensionStats.count}/{data?.candidates?.length||0}</b> capturados</span>
@@ -362,7 +371,11 @@ export default function ScraplingTestPanel(){
    {captureMessage&&<p className={'vivi-extension-test-message '+(captureMessage.success?'success':'error')} role="status">{captureMessage.text}</p>}
    <p className="vivi-scrapling-hint">Se a sessão de administração estiver expirada, será necessário entrar novamente; a captura permanecerá salva temporariamente nesta aba até você confirmar a importação. Cookies de afiliado e links dos produtos não são modificados.</p>
   </section>
-  {report?<section className="admin-card">
+  <details className="admin-card">
+   <summary style={{cursor:'pointer',fontWeight:700}}>Histórico técnico do coletor (antigo piloto)</summary>
+   <p className="vivi-scrapling-hint">Este relatório antigo é apenas diagnóstico. Não é a fila da extensão atual.</p>
+   <a className="btn btn-outline btn-small" href={ACTIONS} target="_blank" rel="noopener noreferrer"><FlaskConical size={17}/> Execuções no GitHub <ExternalLink size={14}/></a>
+   {report?<section className="admin-card">
     <div className="vivi-scrapling-report-header">
      <div><h3>Último teste registrado</h3>
       <p><Clock3 size={15}/> {displayDate(report.finishedAt)} · Execução #{report.runId}</p>
@@ -386,16 +399,21 @@ export default function ScraplingTestPanel(){
     <Clock3 size={32}/><h3>Aguardando o primeiro relatório</h3>
     <p>Os anúncios ativos disponíveis para captura aparecem abaixo. Fotos e descrições válidas são sincronizadas na loja.</p>
    </section>}
+  </details>
   <section className="admin-card">
-   <div className="admin-card-title"><h2><Images size={21}/> Comparação dos produtos do catálogo</h2></div>
+   <div className="admin-card-title"><h2><Images size={21}/> Produtos para atualização</h2></div>
+   <div className="vivi-scrapling-actions"><button type="button" className={'btn btn-small '+(!showAll?'btn-primary':'btn-outline')} aria-pressed={!showAll} onClick={()=>setShowAll(false)}>Pendentes ({pending.length})</button><button type="button" className={'btn btn-small '+(showAll?'btn-primary':'btn-outline')} aria-pressed={showAll} onClick={()=>setShowAll(true)}>Todos ({candidates.length})</button></div>
+   {data&&candidates.length>0&&!showAll&&!pending.length&&<p className="muted-text">Nenhum anúncio pendente. Para revisar fotos ou buscar vídeos, escolha Todos e capture o produto individualmente.</p>}
    {!data?.candidates?.length&&<p className="muted-text">Não foi possível identificar os anúncios elegíveis no banco.</p>}
    <div className="vivi-scrapling-grid">
-    {(data?.candidates||[]).map((item,index)=>{
+    {visibleCandidates.map((item,index)=>{
      const result=byId.get(item.id);
      const captured=extensionById.get(item.id);
      const hasPublishedDescription=Number(item.descriptionChars||0)>=25;
-     const hasPublishedGallery=Number(item.galleryCount||0)>=3;
-     const status=hasPublishedDescription&&hasPublishedGallery?['Dados na loja','good']:
+     const hasPublishedGallery=Number(item.galleryCount||0)>=1;
+     const otherComplete=groups.get(String(item.shopId)+':'+String(item.itemId))?.complete;
+     const status=hasPublishedDescription&&hasPublishedGallery?['Completo na loja','good']:
+      otherComplete?['Completo em outro cadastro','good']:
       hasPublishedGallery?['Fotos na loja','good']:
       hasPublishedDescription?['Descrição na loja','good']:
       captured?.description?.trim()&&captured?.images?.length?['Capturado no teste','good']:
@@ -406,7 +424,7 @@ export default function ScraplingTestPanel(){
      const showDescription=Boolean(expanded[item.id]);
      return <article key={item.id} className="vivi-scrapling-product">
       <header className="vivi-scrapling-product-head">
-       <span className="vivi-scrapling-number">{index+1}/{data?.candidates?.length||0}</span>
+       <span className="vivi-scrapling-number">{index+1}/{visibleCandidates.length}</span>
        <span className={'vivi-scrapling-pill '+(status?.[1]||'muted')}>
         {status?status[0]:'Pendente'}
        </span>

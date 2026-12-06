@@ -8,7 +8,7 @@ const orange={background:'#ff662f',color:'#fff',border:'none',borderRadius:10,pa
 const outline={...orange,background:'#fff',border:'1px solid #e1e1e6',color:'#353547'};
 const details={fontSize:13,color:'#717987',lineHeight:1.55};
 
-export default function StorefrontPanel(){
+export default function StorefrontPanel({onImported}={}){
  const [items,setItems]=useState([]);
  const [selected,setSelected]=useState([]);
  const [page,setPage]=useState(1);
@@ -73,13 +73,14 @@ export default function StorefrontPanel(){
   setImporting(false);
   // Revalida no banco o que foi salvo, inclusive quando houve falha parcial.
   await fetchPage(page,{quiet:true});
+  if(finished||partialError)await onImported?.();
   setMessage({
    error:!!partialError,
    text:`Importação finalizada: ${added} novo(s), ${skipped} já cadastrado(s)/ignorado(s).`+
     (failures?` ${failures} alerta(s) de link.`:'')+
     (cancelRef.current?' Operação interrompida após os lotes concluídos.':'')+
     (partialError?' Erro no lote seguinte: '+partialError:'')+
-    ' Revise e ative os produtos na aba Ofertas.'
+    ' Revise e ative os produtos na aba Produtos e ofertas.'
   });
  }
  function toggle(id,checked){setSelected(old=>checked?[...new Set([...old,id])]:old.filter(x=>x!==id))}
