@@ -6,7 +6,7 @@ export function publicOfferCode(code){
 const catalogFields=['id','title','category','price','oldPrice','priceMax','discount',
  'verifiedDiscount','discountSource','discountCheckedAt','image','featured','active',
  'isDemo','isOfficialShop','shopType'];
-const detailFields=['images','shopName','sales','ratingStar','description','stockQuantity',
+const detailFields=['images','video','shopName','sales','ratingStar','description','stockQuantity',
  'updatedFromApiAt','importedAt','itemId','shopId'];
 function pick(offer,fields){
  return Object.fromEntries(fields.filter(key=>offer[key]!==undefined).map(key=>[key,offer[key]]));
