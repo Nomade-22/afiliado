@@ -20,8 +20,8 @@ button:disabled{opacity:.55;cursor:default}button[hidden]{display:none}.hint{col
 <main>
 <section class="auto-mode">
 <strong>Capturar os links pendentes do piloto</strong>
-<p>Na aba ADM da Vivi, clique em <b>Capturar pendentes</b>. A extensão consulta a lista atual de 20 anúncios, identifica os produtos sem fotos ou descrição completas e abre cada anúncio no Chrome, um por vez. Os dados válidos são enviados diretamente ao teste autenticado.</p>
-<button id="batchRun" type="button">Capturar pendentes do piloto</button>
+<p>Na aba ADM da Vivi, clique em <b>Capturar pendentes</b>. A extensão consulta a lista atual do catálogo, identifica os produtos sem fotos ou descrição completas e abre cada anúncio no Chrome, um por vez. Os dados válidos são enviados diretamente ao teste autenticado.</p>
+<label><input type="checkbox" id="batchAll"> Revisar também produtos que já têm fotos</label><button id="batchRun" type="button">Capturar pendentes do catálogo</button>
 <button id="batchPause" type="button" hidden>Pausar lote</button>
 <div id="batchState" class="auto-info" aria-live="polite">Conferindo lote…</div>
 <pre id="batchDetails" class="batch-details" aria-live="polite"></pre>
@@ -29,7 +29,7 @@ button:disabled{opacity:.55;cursor:default}button[hidden]{display:none}.hint{col
 </section>
 <section class="auto-mode">
 <strong>Captura contínua (opcional)</strong>
-<p>Ative uma vez para capturar automaticamente os anúncios Shopee que você abrir no Chrome, sem clicar na extensão. Cada captura completa é encaminhada ao teste da Vivi em uma aba de fundo. Limite de 20 anúncios por sessão; fora do piloto o servidor rejeita a gravação.</p>
+<p>Ative uma vez para capturar automaticamente os anúncios Shopee que você abrir no Chrome, sem clicar na extensão. Cada captura completa é encaminhada ao teste da Vivi em uma aba de fundo. Limite de 20 anúncios por sessão; fora do catálogo o servidor rejeita a gravação.</p>
 <button id="autoSwitch">Ativar captura contínua</button>
 <div id="autoState" class="auto-info" aria-live="polite">Verificando status...</div>
 <div id="autoLast" class="auto-info" aria-live="polite"></div>
@@ -44,6 +44,6 @@ button:disabled{opacity:.55;cursor:default}button[hidden]{display:none}.hint{col
  <button class="secondary" id="copy">Copiar JSON (alternativa manual)</button>
 </div>
 <div id="status" aria-live="polite">Iniciando leitura do anúncio...</div>
-<div class="safe">Uso restrito aos 20 anúncios do piloto. Exige login ADM. Novas fotos e descrições válidas são incorporadas aos produtos existentes; preços, comissões e links não mudam.</div>
+<div class="safe">Uso restrito aos anúncios ativos do catálogo. Exige login ADM. Novas fotos e descrições válidas são incorporadas aos produtos existentes; preços, comissões e links não mudam.</div>
 <p class="hint">A primeira ativação pede permissão apenas para as páginas Shopee, que você pode revogar. Para não acumular abas desnecessárias, o modo contínuo abre resultados em segundo plano. Verifique o salvamento no ADM. Se faltar foto ou descrição, use <b>Capturar novamente</b>. Somente fotos e descrições válidas são sincronizadas.</p>
 </main><script src="popup.js"></script></body></html>
