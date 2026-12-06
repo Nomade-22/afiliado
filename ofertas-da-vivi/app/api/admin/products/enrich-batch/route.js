@@ -1,3 +1,4 @@
+import {invalidatePublicProducts} from '../../../../../lib/public-cache';
 import {isAdmin,forbidden} from '../../../../../lib/auth';
 import {getDB} from '../../../../../lib/db';
 import {isShopeeLink} from '../../../../../lib/shopee-links';
@@ -29,6 +30,7 @@ export async function POST(request){
  catch{return Response.json({error:'Não foi possível acessar o Neon.'},{status:503,headers})}
  try{
   const report=await enrichProducts(sql,ids,override);
+  if(report.updated?.length||report.identified)invalidatePublicProducts(ids);
   return Response.json(report,{headers});
  }catch{
   return Response.json({error:'Falha ao consultar os dados Shopee.'},{status:502,headers});

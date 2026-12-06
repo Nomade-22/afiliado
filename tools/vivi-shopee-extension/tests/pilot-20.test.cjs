@@ -29,10 +29,13 @@ test('extensão suporta lote do catálogo e sessão contínua limitada',()=>{
  assert.match(background,/const MAX_PER_SESSION=20;/);
  assert.equal(manifest.version,'0.8.0');
 });
-test('o catálogo público continua expondo galerias e descrições sem mudar preços ou comissões',()=>{
+test('a ficha pública continua expondo galerias e descrições sem entregar comissões',()=>{
  const mapper=read('ofertas-da-vivi/lib/db.js');
  assert.match(mapper,/description:o\.product_description/);
  assert.match(mapper,/JSON\.parse\(o\.product_images/);
- const publicApi=read('ofertas-da-vivi/app/api/offers/route.js');
- assert.match(publicApi,/unique\.map\(row=>toPublicOffer\(mapOffer\(row\)\)\)/);
+ const publicCache=read('ofertas-da-vivi/lib/public-cache.js');
+ const projection=read('ofertas-da-vivi/lib/public-offer.mjs');
+ assert.match(publicCache,/toPublicDetail\(mapOffer\(rows\[0\]\)\)/);
+ assert.match(projection,/'images','shopName','sales','ratingStar','description'/);
+ assert.doesNotMatch(projection,/commissionRate|affiliateSubIds|clicks/);
 });

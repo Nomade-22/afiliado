@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useMemo,useState} from 'react';
+import {useMemo,useState} from 'react';
 import {ArrowLeft,ArrowUpRight,ShoppingBag,ShieldCheck,Images,Star,Store,PackageCheck,Tag} from 'lucide-react';
 import {mergeGallery} from '../lib/gallery-quality.mjs';
 import {getPublicThemeCssVars} from '../lib/site-theme';
@@ -8,28 +8,9 @@ const money=value=>Number(value).toLocaleString('pt-BR',{style:'currency',curren
 const number=n=>Number(n).toLocaleString('pt-BR');
 const onlyHTTPS=value=>{try{const u=new URL(value);return u.protocol==='https:'}catch{return false}};
 export default function ProductDetail({offer,themeSettings={}}){
- const [live,setLive]=useState(null),[selected,setSelected]=useState(0);
- useEffect(()=>{
-  const last=Date.parse(String(offer.updatedFromApiAt||''));
-  if(Number.isFinite(last)&&last<=Date.now()&&Date.now()-last<6*3600*1000)return;
-  let valid=true;
-  fetch('/api/product-info/'+encodeURIComponent(offer.id),{cache:'no-store'})
-   .then(async r=>{if(!r.ok)throw Error('Consulta complementar indisponível.');return r.json()})
-   .then(d=>{if(valid)setLive(d.live||null)})
-   .catch(()=>{});
-  return ()=>{valid=false};
- },[offer.id,offer.updatedFromApiAt]);
- const photos=useMemo(()=>mergeGallery([offer.image],offer.images||[],live?.images||[],[live?.image]).slice(0,16),[live,offer.images,offer.image]);
- const price=live?.matched&&live.priceMin!=null?live.priceMin:offer.price;
- const priceMax=live?.matched&&live.priceMax!=null?live.priceMax:offer.priceMax;
- const description=offer.description||live?.description;
- const stock=live?.stockSource?live.stockQuantity:offer.stockQuantity;
- const sales=live?.matched?live.sales:offer.sales;
- const rating=live?.matched?live.ratingStar:offer.ratingStar;
- const shop=live?.matched?live.shopName:offer.shopName;
- const discount=live?.matched&&live.discountRate!=null?
-   (Number(live.discountRate)<=1?Number(live.discountRate)*100:Number(live.discountRate)):
-   offer.discount;
+ const [selected,setSelected]=useState(0);
+ const photos=useMemo(()=>mergeGallery([offer.image],offer.images||[]).slice(0,16),[offer.images,offer.image]);
+ const {price,priceMax,description,stockQuantity:stock,sales,ratingStar:rating,shopName:shop,discount}=offer;
  const code=offer.internalCode||'Não atribuído';
  return <main className={"vivi-product-page"+(themeSettings.blackFridayTheme==="on"?" vivi-bf-product":themeSettings.christmasTheme==="on"?" vivi-christmas-product":"")} data-vivi-theme={themeSettings.heroTheme||"orange"} style={getPublicThemeCssVars(themeSettings)}>
   <div className="vivi-product-top">

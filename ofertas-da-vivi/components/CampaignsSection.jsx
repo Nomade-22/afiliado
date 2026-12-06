@@ -1,5 +1,4 @@
 'use client';
-import {useEffect,useState} from 'react';
 import {TicketPercent,Flame,ArrowUpRight,CalendarDays,ShieldCheck} from 'lucide-react';
 
 const safe=(u)=>{try{return new URL(u).protocol==='https:'}catch{return false}};
@@ -11,16 +10,7 @@ const safeShopee=(u)=>{
    hosts.some(host=>url.hostname===host||url.hostname.endsWith('.'+host));
  }catch{return false}
 };
-export default function CampaignsSection({part='details',data=null}){
- const [discounts,setDiscounts]=useState([]);
- useEffect(()=>{
-  let live=true;
-  if(part==='details')fetch('/api/discount-offers',{cache:'no-store'})
-   .then(r=>r.ok?r.json():null)
-   .then(d=>{if(live&&Array.isArray(d?.offers))setDiscounts(d.offers);})
-   .catch(()=>{});
-  return ()=>{live=false};
- },[part]);
+export default function CampaignsSection({part='details',data=null,discounts=[]}){
  if(data?.enabled===false)return null;
  const links=data?.links||[],offers=data?.offers||[],flashOffers=data?.flashOffers||[];
  if(part==='quick'){

@@ -14,11 +14,11 @@ const safeDestination=value=>{
  }catch{return false}
 };
 
-export default function HeroCarousel({settings={},offers=[]}){
+export default function HeroCarousel({settings={},offers=[],campaignData=null,discounts=[]}){
  const slides=useMemo(()=>readHeroSlides(settings).filter(s=>s.enabled!==false&&(!s.placement||s.placement==='carousel')),[settings]);
  const [active,setActive]=useState(0);
- const [flashCampaigns,setFlashCampaigns]=useState([]);
- const [discountOffers,setDiscountOffers]=useState([]);
+ const flashCampaigns=(campaignData?.flashOffers||[]).filter(item=>safeDestination(item?.link)).slice(0,3);
+ const discountOffers=discounts.slice(0,6);
  const [hovered,setHovered]=useState(false);
  const [manualPause,setManualPause]=useState(false);
  const touchX=useRef(null);
@@ -27,26 +27,6 @@ export default function HeroCarousel({settings={},offers=[]}){
  const mouseDragged=useRef(false);
  const current=slides[active%Math.max(1,slides.length)];
  const period=getHeroInterval(settings)*1000;
- useEffect(()=>{
-  if(!slides.some(s=>s.type==='flash'))return;
-  const controller=new AbortController();
-  fetch('/api/discount-offers',{cache:'no-store',signal:controller.signal})
-   .then(r=>r.ok?r.json():null)
-   .then(d=>{if(!controller.signal.aborted&&Array.isArray(d?.offers))
-    setDiscountOffers(d.offers.slice(0,6));})
-   .catch(()=>{});
-  return ()=>controller.abort();
- },[slides]);
- useEffect(()=>{
-  if(!slides.some(s=>s.type==='flash'))return;
-  const controller=new AbortController();
-  fetch('/api/campaigns',{signal:controller.signal})
-   .then(r=>r.ok?r.json():null)
-   .then(d=>{if(!controller.signal.aborted&&Array.isArray(d?.flashOffers))
-     setFlashCampaigns(d.flashOffers.filter(item=>safeDestination(item?.link)).slice(0,3));})
-   .catch(()=>{});
-  return ()=>controller.abort();
- },[slides]);
  useEffect(()=>{
   if(slides.length<=1||hovered||manualPause)return;
   const interval=setInterval(()=>{

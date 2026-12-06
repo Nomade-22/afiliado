@@ -1,6 +1,10 @@
 import { neon } from '@neondatabase/serverless';
 let initPromise;
 export const hasDatabase = () => Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.startsWith('postgres'));
+// Public traffic uses tables managed by ADM; do not run schema migrations on cold requests.
+export function getExistingDB(){
+ return hasDatabase()?neon(process.env.DATABASE_URL):null;
+}
 export async function getDB(){
  if(!hasDatabase())return null;
  const sql=neon(process.env.DATABASE_URL);

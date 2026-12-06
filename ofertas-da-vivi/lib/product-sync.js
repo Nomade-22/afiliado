@@ -1,3 +1,4 @@
+import {invalidatePublicProducts} from './public-cache';
 import {randomUUID} from 'node:crypto';
 import {enrichProducts} from './product-enrichment';
 
@@ -121,6 +122,8 @@ export async function runNextProductBatch(sql,id){
   errors_json=${JSON.stringify(errors)},
   status=${nextStatus},finished_at=CASE WHEN ${finished} THEN NOW() ELSE finished_at END
   WHERE id=${id} RETURNING *`;
+ if(report.updated?.length||report.identified||finished)
+  invalidatePublicProducts(group,{catalog:finished});
  return summary(updated[0]);
 }
 export async function stopProductSync(sql,id){
@@ -128,7 +131,7 @@ export async function stopProductSync(sql,id){
  const rows=await sql`UPDATE vivi_product_sync_runs SET
   status='partial',finished_at=NOW(),processing=FALSE
   WHERE id=${id} AND status='running' AND processing=FALSE RETURNING *`;
- if(rows.length)return summary(rows[0]);
+ if(rows.length){invalidatePublicProducts();return summary(rows[0]);}
  const current=await sql`SELECT * FROM vivi_product_sync_runs WHERE id=${id} LIMIT 1`;
  return summary(current[0]);
 }

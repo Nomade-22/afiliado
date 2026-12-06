@@ -1,3 +1,4 @@
+import {invalidatePublicProducts} from '../../../../../lib/public-cache';
 import {isAdmin,forbidden} from '../../../../../lib/auth';
 import {getDB} from '../../../../../lib/db';
 import {isShopeeLink,generateProductAffiliateLink} from '../../../../../lib/shopee-links';
@@ -70,6 +71,7 @@ export async function POST(request){
     result.errors.push({id,reason:'Não foi possível salvar a publicação no Neon.'});
    }
   }
+  if(result.activated)invalidatePublicProducts(ids);
   return Response.json(result,{headers});
  }catch{
   return Response.json({error:'Não foi possível concluir o lote de ativação.'},{status:503,headers});

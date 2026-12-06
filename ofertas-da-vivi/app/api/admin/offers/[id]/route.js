@@ -1,3 +1,4 @@
+import {invalidatePublicProducts} from '../../../../../lib/public-cache';
 import {categories} from '../../../../../lib/categories';
 import {isAdmin,forbidden} from '../../../../../lib/auth';
 import {getDB} from '../../../../../lib/db';
@@ -93,6 +94,7 @@ export async function PATCH(req,{params}){
   product_images=${Object.hasOwn(next,'images')?next.images:old.product_images},
   updated_at=NOW()
   WHERE id=${id}`;
+ invalidatePublicProducts([id]);
  return Response.json({ok:true,message:'Produto atualizado.'},{headers});
 }
 
@@ -103,5 +105,6 @@ export async function DELETE(_req,{params}){
  const {id}=await params;
  if(typeof id!=='string'||id.length>150)return Response.json({error:'Identificador inválido.'},{status:400,headers});
  await sql`DELETE FROM vivi_offers WHERE id=${id}`;
+ invalidatePublicProducts([id]);
  return Response.json({ok:true},{headers});
 }
