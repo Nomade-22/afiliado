@@ -20,8 +20,8 @@ button:disabled{opacity:.55;cursor:default}button[hidden]{display:none}.hint{col
 <main>
 <section class="auto-mode">
 <strong>Capturar os links pendentes do piloto</strong>
-<p>Na aba ADM da Vivi, clique em <b>Capturar pendentes</b>. A extensão consulta a lista atual do catálogo, identifica os produtos sem fotos ou descrição completas e abre cada anúncio no Chrome, um por vez. Os dados válidos são enviados diretamente ao teste autenticado.</p>
-<label><input type="checkbox" id="batchAll"> Revisar também produtos que já têm fotos</label><button id="batchRun" type="button">Capturar pendentes do catálogo</button>
+<p>Na aba ADM da Vivi, clique em <b>Capturar pendentes</b>. A extensão consulta a lista atual do catálogo, identifica os produtos sem fotos ou descrição e abre cada anúncio no Chrome, um por vez. Os dados válidos são enviados diretamente ao teste autenticado.</p>
+<p>Somente anúncios sem descrição ou sem fotos. Para atualizar um anúncio já completo, abra-o e use a captura manual.</p><button id="batchRun" type="button">Capturar pendentes do catálogo</button>
 <button id="batchPause" type="button" hidden>Pausar lote</button>
 <div id="batchState" class="auto-info" aria-live="polite">Conferindo lote…</div>
 <pre id="batchDetails" class="batch-details" aria-live="polite"></pre>
@@ -39,7 +39,7 @@ button:disabled{opacity:.55;cursor:default}button[hidden]{display:none}.hint{col
 <button id="scan">Capturar novamente</button>
 <div id="result">
  <div id="title" class="title"></div>
- <div class="stats"><span><b id="imgs">0</b>fotos diferentes</span><span><b id="chars">0</b>caracteres</span><span><b id="removed">0</b>duplicatas</span></div>
+ <div class="stats"><span><b id="imgs">0</b>fotos diferentes</span><span><b id="chars">0</b>caracteres</span><span><b id="removed">0</b>duplicatas</span><span><b id="videos">0</b>vídeo</span></div>
  <button id="send" hidden>Enviar captura parcial para revisão</button>
  <button class="secondary" id="copy">Copiar JSON (alternativa manual)</button>
 </div>
