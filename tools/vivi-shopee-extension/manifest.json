@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Vivi · Captura Rápida Shopee (Piloto)",
-  "version": "0.7.0",
-  "description": "Captura Vivi de até 20 produtos: tenta caminhos do mesmo anúncio, reúne fotos/descrições e atualiza o catálogo com segurança.",
+  "name": "Vivi · Captura Rápida Shopee",
+  "version": "0.8.0",
+  "description": "Captura de fotos e descrições do catálogo ativo da Vivi, com prioridade para imagens de maior resolução.",
   "permissions": [
     "activeTab",
     "scripting",
