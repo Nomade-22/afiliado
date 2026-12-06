@@ -1,5 +1,6 @@
 'use client';
 import {useMemo,useState} from 'react';
+import {trackEvent,itemParams} from '../lib/analytics.mjs';
 import {ArrowLeft,ArrowUpRight,ShoppingBag,ShieldCheck,Images,Star,Store,PackageCheck,Tag} from 'lucide-react';
 import {mergeGallery} from '../lib/gallery-quality.mjs';
 import {getPublicThemeCssVars} from '../lib/site-theme';
@@ -12,7 +13,7 @@ export default function ProductDetail({offer,themeSettings={}}){
  const photos=useMemo(()=>mergeGallery([offer.image],offer.images||[]).slice(0,16),[offer.images,offer.image]);
  const {price,priceMax,description,stockQuantity:stock,sales,ratingStar:rating,shopName:shop,discount}=offer;
  const code=offer.internalCode||'Não atribuído';
- return <main className={"vivi-product-page"+(themeSettings.blackFridayTheme==="on"?" vivi-bf-product":themeSettings.christmasTheme==="on"?" vivi-christmas-product":"")} data-vivi-theme={themeSettings.heroTheme||"orange"} style={getPublicThemeCssVars(themeSettings)}>
+ return <main data-analytics-product={offer.id} className={"vivi-product-page"+(themeSettings.blackFridayTheme==="on"?" vivi-bf-product":themeSettings.christmasTheme==="on"?" vivi-christmas-product":"")} data-vivi-theme={themeSettings.heroTheme||"orange"} style={getPublicThemeCssVars(themeSettings)}>
   <div className="vivi-product-top">
    <a href="/" aria-label="Voltar para ofertas"><ArrowLeft size={19}/> Voltar às ofertas</a>
    <strong>♡ Ofertas da <em>Vivi</em></strong>
@@ -24,7 +25,7 @@ export default function ProductDetail({offer,themeSettings={}}){
     <div className="vivi-product-main-image"><img src={photos[selected]||photos[0]||'/images/produto-1.webp'} alt={offer.title}
       onError={e=>{if(!e.currentTarget.src.endsWith('/images/produto-1.webp'))e.currentTarget.src='/images/produto-1.webp'}}/></div>
     {photos.length>1&&<div className="vivi-product-thumbs">{photos.map((p,i)=><button key={p} type="button"
-      className={selected===i?'selected':''} onClick={()=>setSelected(i)} aria-label={'Foto '+(i+1)}>
+      className={selected===i?'selected':''} onClick={()=>{trackEvent('gallery_click',{...itemParams(offer),photo_index:i+1});setSelected(i)}} aria-label={'Foto '+(i+1)}>
       <img src={p} alt="" loading="lazy"/></button>)}</div>}
     <div className="vivi-product-photo-caption"><Images size={16}/>{photos.length} foto(s) disponível(is) · Galeria conforme os dados recebidos</div>
    </section>

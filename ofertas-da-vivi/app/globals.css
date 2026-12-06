@@ -2639,3 +2639,14 @@
 .vivi-card-capture-feedback.partial,.vivi-card-capture-feedback.error{
  background:#fff2e6;color:#8b4c20;
 }
+
+/* Consentimento opcional de Analytics: não bloqueia a navegação. */
+.vivi-analytics-consent{position:fixed;z-index:10000;bottom:12px;left:12px;max-width:calc(100vw - 24px);font-family:inherit;color:#26212a}
+.vivi-analytics-panel{box-sizing:border-box;max-width:360px;background:#fff;border:1px solid #e6e1e6;border-radius:14px;padding:16px;box-shadow:0 4px 24px #0002;line-height:1.45;font-size:14px}
+.vivi-analytics-panel p{margin:7px 0;color:#4a4650}
+.vivi-analytics-panel a{color:#9a2052;text-decoration:underline}
+.vivi-analytics-actions{display:flex;gap:8px;margin-top:12px}
+.vivi-analytics-actions button,.vivi-analytics-preferences{font:inherit;border:1px solid #be1f64;border-radius:8px;padding:8px 12px;color:#8f1649;background:#fff;cursor:pointer}
+.vivi-analytics-actions button{flex:1;font-weight:600}
+.vivi-analytics-preferences{padding:5px 9px;font-size:12px;box-shadow:0 2px 8px #0001}
+.vivi-analytics-actions button:focus-visible,.vivi-analytics-preferences:focus-visible{outline:2px solid #be1f64;outline-offset:2px}
