@@ -45,6 +45,7 @@ async function scanActiveProduct(){
   el('imgs').textContent=captured.images.length;
   el('chars').textContent=captured.description.length;
   el('removed').textContent=captured.duplicateImagesRemoved;
+  el('videos').textContent=captured.video?1:0;
   el('result').style.display='block';
   if(autoSaveEligible(captured)){
    msg('Captura completa. Abrindo o ambiente de teste para salvar automaticamente...');
@@ -138,14 +139,14 @@ el('resetAuto').addEventListener('click',async()=>{
  }
 });
 // Processa somente os produtos que ainda estão sem captura completa no ambiente de teste.
-async function pendingPilotItems(reviewAll=false){
+async function pendingPilotItems(){
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
  if(!tab?.id||!/^https:\/\/ofertas-da-vivi\.vercel\.app\/adm(?:[?#]|$)/i.test(tab.url||'')){
   throw Error('Primeiro abra a aba ADM da Vivi e faça login. Depois clique no ícone da extensão.');
  }
  const response=await chrome.scripting.executeScript({
   target:{tabId:tab.id},
-  func:async(reviewAll)=>{
+  func:async()=>{
    try{
     const response=await fetch('/api/admin/scrapling-test?view=queue',{
      credentials:'same-origin',cache:'no-store'
@@ -153,28 +154,23 @@ async function pendingPilotItems(reviewAll=false){
     if(!response.ok)return {error:response.status===401?
      'Sessão expirada: entre novamente no ADM.':'Não foi possível consultar os produtos do catálogo.'};
     const data=await response.json();
-    const captures=new Map((data.captures||[]).map(c=>[c.offerId,c]));
-    const pending=(data.candidates||[]).filter(p=>{
-     const c=captures.get(p.id);
-     const hasDescription=Number(p.descriptionChars||0)>=25||String(c?.description||'').trim().length>=25;
-     const hasPhotos=Number(p.galleryCount||0)>=1||(Array.isArray(c?.images)&&c.images.length>0);
-     return reviewAll||!hasDescription||!hasPhotos||p.galleryNeedsReview===true;
-    }).map(p=>({
-     title:String(p.title||'Produto Shopee').slice(0,200),
-     shopId:String(p.shopId),itemId:String(p.itemId),
-     sourceUrl:'https://shopee.com.br/product/'+p.shopId+'/'+p.itemId
-    }));
-    // Uma oferta repetida no catálogo não deve impedir a captura dos demais anúncios.
-    const distinct=new Map();
-    for(const item of pending){
-     if(!/^\d{1,24}$/.test(item.shopId)||!/^\d{1,24}$/.test(item.itemId))continue;
-     const key=item.shopId+':'+item.itemId;
-     if(!distinct.has(key))distinct.set(key,item);
+    // Agrupe primeiro: um anúncio duplicado já completo não é pendente.
+    const groups=new Map();
+    for(const p of data.candidates||[]){
+     const shopId=String(p.shopId),itemId=String(p.itemId);
+     if(!/^\d{1,24}$/.test(shopId)||!/^\d{1,24}$/.test(itemId))continue;
+     const key=shopId+':'+itemId;
+     const complete=Number(p.descriptionChars||0)>=25&&Number(p.galleryCount||0)>=1;
+     const old=groups.get(key);
+     if(!old||complete)groups.set(key,{complete,item:{
+      title:String(p.title||'Produto Shopee').slice(0,200),shopId,itemId,
+      sourceUrl:'https://shopee.com.br/product/'+shopId+'/'+itemId
+     }});
     }
-    const items=[...distinct.values()].slice(0,500);
-    return {items,all:data.candidates?.length||0,duplicates:pending.length-distinct.size};
+    const items=[...groups.values()].filter(g=>!g.complete).map(g=>g.item).slice(0,500);
+    return {items,all:data.candidates?.length||0,duplicates:(data.candidates?.length||0)-groups.size};
    }catch{return {error:'Falha ao consultar o painel ADM.'}}
-  },args:[reviewAll]
+  }
  });
  const data=response?.[0]?.result;
  if(!data||data.error)throw Error(data?.error||'Sem resposta da aba Vivi.');
@@ -218,7 +214,7 @@ el('batchRun').addEventListener('click',async()=>{
   // Deve ser solicitado diretamente pelo clique: permissão restrita à Shopee.
   const granted=await chrome.permissions.request({origins:VIVI_AUTO_ORIGINS});
   if(!granted)throw Error('O Chrome não concedeu acesso às páginas Shopee.');
-  const plan=await pendingPilotItems(el('batchAll').checked);
+  const plan=await pendingPilotItems();
   if(plan.items.length===0){
    batchNotice='Nenhum anúncio pendente elegível no catálogo ('+plan.all+' ofertas).';
    el('batchState').textContent=batchNotice;
