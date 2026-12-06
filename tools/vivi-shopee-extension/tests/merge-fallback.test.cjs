@@ -112,3 +112,11 @@ test('endpoint preserva conteúdo válido e promove apenas descrição/galeria �
  assert.doesNotMatch(source,/SET price=/i);
  assert.doesNotMatch(source,/SET updated_at=/i);
 });
+
+test('prefere foto sem sufixo de miniatura quando o número de imagens é igual',async()=>{
+ const base='https://down-br.img.susercontent.com/file/bolsa-1';
+ const h=harness({first:captured({images:[base+'_tn']}),second:captured({images:[base],description:'Descrição completa do mesmo anúncio com todas as informações úteis.'})});
+ await h.send({type:'viviBatchStart',adminTabId:1,items:[item]});
+ await h.complete();
+ assert.equal(h.saved[0].images[0],base);
+});
