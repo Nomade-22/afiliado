@@ -1,6 +1,7 @@
 import HomePageClient from '../components/HomePageClient';
 import {defaultSettings} from '../lib/demo';
 import {getDB,mapOffer,getSettings} from '../lib/db';
+import {toPublicOffer} from '../lib/public-offer.mjs';
 import {matchExisting,offerIdentityKeys} from '../lib/product-identity';
 
 // Entrega as ofertas e o tema no HTML inicial; sem uma segunda busca obrigatória
@@ -24,7 +25,7 @@ async function initialCatalog(){
     dedupeKey:row.dedupe_key
    };
    if(matchExisting(item,seen))continue;
-   offers.push(mapOffer(row));
+   offers.push(toPublicOffer(mapOffer(row)));
    for(const key of offerIdentityKeys(item))seen.add(key);
   }
   // Serialização explícita para props seguras entre servidor e componente cliente.

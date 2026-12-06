@@ -1,4 +1,5 @@
 import {getDB,mapOffer} from '../../../../lib/db';
+import {publicOfferCode} from '../../../../lib/public-offer.mjs';
 import {getShopeeProductMetadata} from '../../../../lib/shopee-product';
 
 export const runtime='nodejs';
@@ -51,7 +52,7 @@ export async function GET(req,{params}){
   }
   return Response.json({
    product:{
-    id:saved.id,internalCode:saved.internalCode,title:saved.title,category:saved.category,
+    id:saved.id,internalCode:publicOfferCode(saved.internalCode),title:saved.title,category:saved.category,
     price:saved.price,oldPrice:saved.oldPrice,image:saved.image,
     shopName:saved.shopName,shopId:saved.shopId,itemId:saved.itemId,
     sales:saved.sales,ratingStar:saved.ratingStar,discount:saved.discount,

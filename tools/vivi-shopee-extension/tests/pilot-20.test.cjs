@@ -34,5 +34,5 @@ test('o catálogo público continua expondo galerias e descrições sem mudar pr
  assert.match(mapper,/description:o\.product_description/);
  assert.match(mapper,/JSON\.parse\(o\.product_images/);
  const publicApi=read('ofertas-da-vivi/app/api/offers/route.js');
- assert.match(publicApi,/unique\.map\(mapOffer\)/);
+ assert.match(publicApi,/unique\.map\(row=>toPublicOffer\(mapOffer\(row\)\)\)/);
 });

@@ -1,5 +1,6 @@
 import {notFound} from 'next/navigation';
 import {getDB,mapOffer,getSettings} from '../../../lib/db';
+import {publicOfferCode} from '../../../lib/public-offer.mjs';
 import ProductDetail from '../../../components/ProductDetail';
 import {defaultSettings} from '../../../lib/demo';
 export const dynamic='force-dynamic';
@@ -18,7 +19,7 @@ export default async function ProductPage({params}){
   try{themeSettings=await getSettings(sql)}catch{}
  }catch{notFound()}
  return <ProductDetail themeSettings={{...defaultSettings,...themeSettings}} offer={{
-  id:offer.id,internalCode:offer.internalCode,title:offer.title,
+  id:offer.id,internalCode:publicOfferCode(offer.internalCode),title:offer.title,
   category:offer.category,price:offer.price,oldPrice:offer.oldPrice,priceMax:offer.priceMax,updatedFromApiAt:offer.updatedFromApiAt,
   shopType:offer.shopType,isOfficialShop:offer.isOfficialShop,
   image:offer.image,images:offer.images,shopName:offer.shopName,
