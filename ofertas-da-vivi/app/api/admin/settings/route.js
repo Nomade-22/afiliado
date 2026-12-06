@@ -1,3 +1,4 @@
+import {invalidatePublicSettings} from '../../../../lib/public-cache';
 import {normalizeHeroSlides} from '../../../../lib/hero-slides';
 import {validHex,isHeroImage,VIVI_THEMES} from '../../../../lib/site-theme';
 import {isAdmin,forbidden} from '../../../../lib/auth';
@@ -154,5 +155,6 @@ export async function POST(req){
  for(const [key,value] of Object.entries(updates)){
   await sql`INSERT INTO vivi_settings(key,value) VALUES(${key},${value}) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`;
  }
+ if(Object.keys(updates).length)invalidatePublicSettings();
  return Response.json({ok:true,updated:Object.keys(updates)},{headers});
 }

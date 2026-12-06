@@ -1,3 +1,4 @@
+import {invalidatePublicProducts} from '../../../../../../lib/public-cache';
 import {isAdmin,forbidden} from '../../../../../../lib/auth';
 import {getDB} from '../../../../../../lib/db';
 import {allocateInternalCode} from '../../../../../../lib/product-codes';
@@ -26,6 +27,7 @@ export async function POST(req,{params}){
     url=${generated.shortLink},affiliate_sub_ids=${generated.usedSubId},
     affiliate_status='verified',affiliate_link_source='generateShortLink',updated_at=NOW()
    WHERE id=${id} RETURNING internal_code`;
+  invalidatePublicProducts([id]);
   return Response.json({ok:true,id,link:generated.shortLink,subIds:[generated.usedSubId],
    internalCode:code,message:'Link regenerado para '+code+' com Sub ID '+generated.usedSubId+' confirmado pela API Shopee.'},{headers});
  }catch(e){

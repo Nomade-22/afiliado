@@ -1,4 +1,4 @@
-import {getDB} from '../../../../lib/db';
+import {getExistingDB} from '../../../../lib/db';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -8,7 +8,7 @@ export async function GET(_request,{params}){
  const {id}=await params;
  if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id))return new Response('Imagem inválida',{status:404});
  try{
-  const sql=await getDB();
+  const sql=await getExistingDB();
   if(!sql)return new Response('Imagem indisponível',{status:503});
   const rows=await sql`SELECT content_type,body_base64 FROM vivi_banner_media WHERE id=${id} LIMIT 1`;
   if(!rows.length)return new Response('Imagem não encontrada',{status:404});

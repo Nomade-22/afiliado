@@ -1,10 +1,11 @@
-import {getDB} from '../../../lib/db';
+import {getExistingDB} from '../../../lib/db';
 import {publicOfferCode} from '../../../lib/public-offer.mjs';
 import {isShopeeLink} from '../../../lib/shopee-links';
 
-export const dynamic='force-dynamic';
+export const dynamic='force-static';
+export const revalidate=600;
 export const runtime='nodejs';
-const headers={'Cache-Control':'public, s-maxage=120, stale-while-revalidate=120','X-Content-Type-Options':'nosniff'};
+const headers={'X-Content-Type-Options':'nosniff'};
 
 /**
  * Só os descontos efetivamente retornados na Affiliate Open API e
@@ -13,7 +14,7 @@ const headers={'Cache-Control':'public, s-maxage=120, stale-while-revalidate=120
  */
 export async function GET(){
  try{
-  const sql=await getDB();
+  const sql=await getExistingDB();
   if(!sql)return Response.json({offers:[],count:0,source:'shopee_verified_discounts',
    warning:'Banco de dados indisponível.'},{status:503,headers});
   const rows=await sql`SELECT id,title,image,url,price,price_discount_rate,
@@ -36,6 +37,7 @@ export async function GET(){
    note:'Desconto informado pela API de Afiliados; não significa participação na Ofertas Relâmpago. Preços e condições devem ser verificados na Shopee.'
   },{headers});
  }catch(error){
+  if(process.env.DATABASE_URL)throw error;
   console.error('vivi_discount_offers_error',String(error?.code||'QUERY_FAILED'));
   return Response.json({offers:[],count:0,error:'Consulta de descontos temporariamente indisponível.'},
    {status:503,headers});

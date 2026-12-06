@@ -1,3 +1,4 @@
+import {invalidatePublicProducts} from '../../../../../lib/public-cache';
 import {isAdmin,forbidden} from '../../../../../lib/auth';
 import {getDB} from '../../../../../lib/db';
 import {mergeGallery,parseGallery,upgradeCover} from '../../../../../lib/gallery-quality.mjs';
@@ -87,6 +88,7 @@ export async function POST(request){
     AND image IS NOT DISTINCT FROM ${matched.image}
    RETURNING id`:[{id:matched.id}];
   if(!updated.length)return reply({error:'Produto alterado durante a captura. Tente novamente.'},409);
+  if(galleryChanged||descriptionChanged||coverChanged)invalidatePublicProducts([matched.id]);
   if(!previous||bestDescription!==previous.description||JSON.stringify(bestImages)!==JSON.stringify(parseGallery(previous.images_json)))await sql`INSERT INTO vivi_extension_test_captures
    (offer_id,item_id,shop_id,title,description,images_json,source_url,duplicate_images_removed,captured_at)
    VALUES (${matched.id},${itemId},${shopId},${matched.title},${bestDescription},${JSON.stringify(bestImages)},${data.sourceUrl},${removed},NOW())
