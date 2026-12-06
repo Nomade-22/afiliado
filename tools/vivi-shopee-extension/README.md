@@ -1,4 +1,15 @@
-# Vivi · Captura Shopee desktop (piloto)
+# Vivi · Captura Shopee desktop (catálogo)
+
+## Versão 0.8.0
+
+O painel ADM de importação agora consulta os anúncios ativos do catálogo, sem a restrição anterior de 20 produtos. Na extensão, abra a aba ADM autenticada, selecione **Capturar pendentes do catálogo** e, para a primeira rodada de recuperação, marque **Revisar também produtos que já têm fotos**. A execução abre os produtos sequencialmente, até 500 por lote. O modo contínuo de navegação permanece limitado a 20 por sessão.
+
+O coletor prefere a variante de maior tamanho identificável quando a mesma foto aparece várias vezes. Durante o lote, tenta carregar a versão sem sufixo de miniatura do CDN Shopee e valida suas dimensões antes de substituí-la. O backend aceita uma galeria de mesmo tamanho com menos URLs de miniaturas. Uma URL sem sufixo por si só não garante alta resolução. É necessário validar no Chrome real.
+
+A atualização é restrita ao ADM e a produtos ativos com IDs correspondentes. Não altera preços, links, comissões, capas ou status. O visitante da vitrine não inicia capturas. Atualize a extensão local para 0.8.0 antes de executar o lote.
+
+## Histórico do piloto 0.7.0
+
 
 Versão **0.7.0**. Agora há dois modos: **um clique**, já validado no Chrome, e **captura contínua opcional** para anúncios visitados. As capturas vão para o histórico administrativo e agora sincronizam fotos e descrições válidas dos mesmos produtos, até vinte anúncios. Preços, comissões, links de afiliado e capas não são alterados.
 
