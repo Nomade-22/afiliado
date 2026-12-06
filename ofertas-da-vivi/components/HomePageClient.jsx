@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
+import {trackEvent,itemParams} from '../lib/analytics.mjs';
 import {Search,Flame,TicketPercent,House,ShoppingBag,Heart,Menu,X,ArrowRight,ChevronRight,Star,Headphones,Shirt,Sparkles,Laptop,Utensils,Gamepad2,Copy,Check,PawPrint,HeartPulse,Dumbbell,Car,Package,SlidersHorizontal,Instagram,ShieldCheck,Clock,Gift,Tag,ExternalLink,MessageCircle,Truck,Shield,ArrowUpRight} from 'lucide-react';
 import {categories,defaultSettings} from '../lib/demo';
 import CampaignsSection from '../components/CampaignsSection';
@@ -30,7 +31,7 @@ function ProductCard({offer,mode}){
  const confirmed=refreshed&&Number.isFinite(discount)&&discount>=1&&discount<=95;
  const numericDiscount=confirmed?Math.round(discount):
    manualReference&&offer.discount>0?Math.round(offer.discount):0;
- return <article className="product-card vivi-modern-product">
+ return <article className="product-card vivi-modern-product" data-analytics-item={active?offer.id:undefined}>
   <a href={link} className="vivi-card-link"
    target={active?'_blank':undefined} rel={active?'noopener noreferrer':undefined}
    aria-label={'Ver detalhes de '+offer.title}>
@@ -123,7 +124,12 @@ export default function HomePageClient({initialOffers=[],initialSettings=default
  },[]);
  const shownCategories=useMemo(()=>categories.filter(c=>c==='Todos'||offers.some(o=>o.category===c)),[offers]);
  const filtered=useMemo(()=>{let arr=offers.filter(o=>(activeCat==='Todos'||o.category===activeCat)&&(!q||o.title.toLowerCase().includes(q.toLowerCase()))&&(!showFavorites||favorites.includes(o.id)));if(sort==='preco-crescente')arr.sort((a,b)=>(a.price==null?Infinity:a.price)-(b.price==null?Infinity:b.price));else if(sort==='preco-decrescente')arr.sort((a,b)=>(b.price==null?-1:b.price)-(a.price==null?-1:a.price));else if(sort==='desconto')arr.sort((a,b)=>(b.discount||0)-(a.discount||0));else arr.sort((a,b)=>Number(b.featured)-Number(a.featured));return arr},[offers,q,activeCat,sort,showFavorites,favorites]);
- function setCat(c){setActiveCat(prev=>prev===c?'Todos':c);setMenuOpen(false);document.getElementById('ofertas')?.scrollIntoView({behavior:'smooth'})}
+ useEffect(()=>{
+  if(!q.trim())return;
+  const timer=setTimeout(()=>trackEvent('search',{query_length:q.trim().length,result_count:filtered.length}),800);
+  return ()=>clearTimeout(timer);
+ },[q,filtered.length]);
+ function setCat(c){trackEvent('category_click',{category:c});setActiveCat(prev=>prev===c?'Todos':c);setMenuOpen(false);document.getElementById('ofertas')?.scrollIntoView({behavior:'smooth'})}
  const whatsappOK=Boolean(settings.whatsapp&&settings.whatsapp.startsWith('https://'));const channel=whatsappOK?settings.whatsapp:null;
  const blackFriday=settings.blackFridayTheme==='on';
  const christmas=!blackFriday&&settings.christmasTheme==='on';
@@ -163,7 +169,7 @@ export default function HomePageClient({initialOffers=[],initialSettings=default
    {mode==='demo'&&<div className="demo-alert"><Sparkles size={16}/><span><strong>Prévia do site:</strong> imagens e preços abaixo são ilustrativos. As ofertas reais aparecerão quando conectarmos a Shopee e ativarmos os produtos.</span></div>}
    <section className="categories-section" id="categorias"><div className="section-heading"><h2>Categorias</h2><button onClick={()=>setCat('Todos')} className="text-action">Todas as categorias <ChevronRight size={17}/></button></div><div className="category-grid">{shownCategories.map(c=><button key={c} className={'category-item '+(activeCat===c?'category-active':'')} onClick={()=>setCat(c)}>{catIcons[c]}<span>{c}</span></button>)}</div></section>
    <InteriorBanners settings={settings} placement="after-categories"/>
-   <section className="offers-section" id="ofertas"><div className="section-heading offers-header"><div><h2><Star size={23} fill="#ff9515" color="#ff9515"/> Ofertas em destaque</h2><p>Os achadinhos que a Vivi separou para você</p></div><div className="filter-controls"><button className={'favorite-filter '+(showFavorites?'selected':'')} onClick={()=>setShowFavorites(!showFavorites)} aria-pressed={showFavorites}><Heart size={17} fill={showFavorites?'currentColor':'none'}/> Favoritos</button><select aria-label="Ordenar ofertas" value={sort} onChange={e=>setSort(e.target.value)}><option value="destaques">Destaques</option><option value="preco-crescente">Menor preço</option><option value="preco-decrescente">Maior preço</option><option value="desconto">Maior desconto</option></select></div></div>{filtered.length?<div className="product-grid">{filtered.map(o=><div className="product-wrap" key={o.id}><ProductCard offer={o} mode={mode}/><button className={'heart-btn '+(favorites.includes(o.id)?'favorited':'')} aria-label="Salvar nos favoritos" onClick={()=>{let next=favorites.includes(o.id)?favorites.filter(id=>id!==o.id):[...favorites,o.id];setFavorites(next);localStorage.setItem('vivi-favorites',JSON.stringify(next))}}><Heart size={16} fill={favorites.includes(o.id)?'currentColor':'none'}/></button></div>)}</div>:<div className="empty-offers"><Search size={28}/><strong>Nenhuma oferta encontrada</strong><p>Tente outra palavra ou escolha uma categoria diferente.</p><button className="btn btn-primary" onClick={()=>{setQ('');setActiveCat('Todos');setShowFavorites(false)}}>Limpar filtros</button></div>}</section>
+   <section className="offers-section" id="ofertas" data-analytics-catalog={offers.length}><div className="section-heading offers-header"><div><h2><Star size={23} fill="#ff9515" color="#ff9515"/> Ofertas em destaque</h2><p>Os achadinhos que a Vivi separou para você</p></div><div className="filter-controls"><button className={'favorite-filter '+(showFavorites?'selected':'')} onClick={()=>{trackEvent('favorites_filter',{enabled:showFavorites?0:1});setShowFavorites(!showFavorites)}} aria-pressed={showFavorites}><Heart size={17} fill={showFavorites?'currentColor':'none'}/> Favoritos</button><select aria-label="Ordenar ofertas" value={sort} onChange={e=>{trackEvent('sort_offers',{sort:e.target.value});setSort(e.target.value)}}><option value="destaques">Destaques</option><option value="preco-crescente">Menor preço</option><option value="preco-decrescente">Maior preço</option><option value="desconto">Maior desconto</option></select></div></div>{filtered.length?<div className="product-grid">{filtered.map(o=><div className="product-wrap" key={o.id}><ProductCard offer={o} mode={mode}/><button className={'heart-btn '+(favorites.includes(o.id)?'favorited':'')} aria-label="Salvar nos favoritos" onClick={()=>{trackEvent(favorites.includes(o.id)?'remove_from_wishlist':'add_to_wishlist',itemParams(o));let next=favorites.includes(o.id)?favorites.filter(id=>id!==o.id):[...favorites,o.id];setFavorites(next);localStorage.setItem('vivi-favorites',JSON.stringify(next))}}><Heart size={16} fill={favorites.includes(o.id)?'currentColor':'none'}/></button></div>)}</div>:<div className="empty-offers"><Search size={28}/><strong>Nenhuma oferta encontrada</strong><p>Tente outra palavra ou escolha uma categoria diferente.</p><button className="btn btn-primary" onClick={()=>{setQ('');setActiveCat('Todos');setShowFavorites(false)}}>Limpar filtros</button></div>}</section>
    <InteriorBanners settings={settings} placement="after-offers"/>
    </>}
    <CampaignsSection part="details" data={campaignData} discounts={discounts}/>
