@@ -67,7 +67,7 @@
     const data=await r.json();
     const candidate=(data.candidates||[]).find(p=>
      String(p.shopId)===String(message.shopId)&&String(p.itemId)===String(message.itemId));
-    if(!candidate)return {error:'Produto fora dos vinte anúncios do piloto.'};
+    if(!candidate)return {error:'Produto fora do catálogo ativo.'};
     return {item:{
      shopId:String(candidate.shopId),itemId:String(candidate.itemId),
      title:String(candidate.title||'Produto Shopee').slice(0,200),
