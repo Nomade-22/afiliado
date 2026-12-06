@@ -1,5 +1,6 @@
 import {defaultSettings} from '../../../lib/demo';
 import {getDB,mapOffer,getSettings} from '../../../lib/db';
+import {toPublicOffer} from '../../../lib/public-offer.mjs';
 import {matchExisting,offerIdentityKeys} from '../../../lib/product-identity';
 
 export const dynamic='force-dynamic';
@@ -42,7 +43,7 @@ export async function GET() {
       for(const key of offerIdentityKeys(item))seen.add(key);
     }
     return Response.json({
-      offers:unique.map(mapOffer),
+      offers:unique.map(row=>toPublicOffer(mapOffer(row))),
       settings:{...defaultSettings,...settings},
       mode:'live'
     },{headers:{'Cache-Control':'public, s-maxage=60, stale-while-revalidate=120'}});

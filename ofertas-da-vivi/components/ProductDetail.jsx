@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
-import {ArrowLeft,ArrowUpRight,ShoppingBag,ShieldCheck,Images,Star,Store,PackageCheck,Info,ExternalLink,Tag} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,ShoppingBag,ShieldCheck,Images,Star,Store,PackageCheck,Tag} from 'lucide-react';
 import {mergeGallery} from '../lib/gallery-quality.mjs';
 import {getPublicThemeCssVars} from '../lib/site-theme';
 
@@ -8,17 +8,15 @@ const money=value=>Number(value).toLocaleString('pt-BR',{style:'currency',curren
 const number=n=>Number(n).toLocaleString('pt-BR');
 const onlyHTTPS=value=>{try{const u=new URL(value);return u.protocol==='https:'}catch{return false}};
 export default function ProductDetail({offer,themeSettings={}}){
- const [live,setLive]=useState(null),[warning,setWarning]=useState('');
- const [loading,setLoading]=useState(true),[selected,setSelected]=useState(0);
+ const [live,setLive]=useState(null),[selected,setSelected]=useState(0);
  useEffect(()=>{
   const last=Date.parse(String(offer.updatedFromApiAt||''));
-  if(Number.isFinite(last)&&last<=Date.now()&&Date.now()-last<6*3600*1000){setLoading(false);return;}
+  if(Number.isFinite(last)&&last<=Date.now()&&Date.now()-last<6*3600*1000)return;
   let valid=true;
   fetch('/api/product-info/'+encodeURIComponent(offer.id),{cache:'no-store'})
    .then(async r=>{if(!r.ok)throw Error('Consulta complementar indisponível.');return r.json()})
-   .then(d=>{if(!valid)return;setLive(d.live||null);setWarning(d.live?.warning||'')})
-   .catch(()=>{if(valid)setWarning('Não foi possível consultar dados adicionais agora.')})
-   .finally(()=>{if(valid)setLoading(false)});
+   .then(d=>{if(valid)setLive(d.live||null)})
+   .catch(()=>{});
   return ()=>{valid=false};
  },[offer.id,offer.updatedFromApiAt]);
  const photos=useMemo(()=>mergeGallery([offer.image],offer.images||[],live?.images||[],[live?.image]).slice(0,16),[live,offer.images,offer.image]);
@@ -67,10 +65,6 @@ export default function ProductDetail({offer,themeSettings={}}){
     <a className="vivi-product-buy" href={'/api/go/'+encodeURIComponent(offer.id)}
       target="_blank" rel="noopener noreferrer nofollow sponsored">Comprar na Shopee <ArrowUpRight size={20}/></a>
     <p className="vivi-product-disclaimer">Você será direcionado para a Shopee. Preço, estoque, frete, pagamento e disponibilidade são confirmados pela loja.</p>
-    {loading&&<p className="vivi-product-api-status">Consultando informações adicionais da API Shopee…</p>}
-    {!loading&&<p className="vivi-product-api-status"><Info size={15}/> {live?.matched?
-      'Dados comerciais atualizados pela API de Afiliados.' :
-      'Informações exibidas conforme o cadastro da Vivi.'} {warning}</p>}
    </section>
   </div>
   <section className="vivi-product-description">

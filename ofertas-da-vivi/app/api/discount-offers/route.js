@@ -1,4 +1,5 @@
 import {getDB} from '../../../lib/db';
+import {publicOfferCode} from '../../../lib/public-offer.mjs';
 import {isShopeeLink} from '../../../lib/shopee-links';
 
 export const dynamic='force-dynamic';
@@ -24,10 +25,10 @@ export async function GET(){
     AND discount_checked_at >= NOW() - INTERVAL '72 hours'
    ORDER BY price_discount_rate DESC,discount_checked_at DESC LIMIT 40`;
   const offers=rows.filter(row=>isShopeeLink(row.url)).slice(0,12).map(row=>({
-   id:row.id,title:row.title,image:row.image,url:row.url,
+   id:row.id,title:row.title,image:row.image,url:'/api/go/'+encodeURIComponent(row.id),
    price:Number(row.price),discount:Math.round(Number(row.price_discount_rate)),
    checkedAt:row.discount_checked_at,category:row.category,
-   internalCode:row.internal_code
+   internalCode:publicOfferCode(row.internal_code)
   }));
   return Response.json({offers,count:offers.length,source:'affiliate_product_offer',
    label:'Produtos com descontos consultados na Shopee',
