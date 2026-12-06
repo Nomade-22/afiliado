@@ -1,3 +1,9 @@
+## Versão 0.9.0
+
+- Capturar pendentes abre apenas anúncios distintos sem descrição válida ou sem fotos; não revisa o catálogo completo ou imagens já cadastradas.
+- Para atualizar um anúncio completo, abra-o diretamente no Chrome e use a captura manual.
+- Captura experimental de vídeo: quando o próprio anúncio expõe um MP4/WebM público de CDN Shopee, guarda somente a URL, sem download ou upload do arquivo. Abra o vídeo na galeria antes da captura manual. URLs privadas, blob, tokens e formatos não suportados são ignorados. O vídeo é exibido na página de detalhes sob demanda, sem autoplay. Use somente mídia cuja reprodução seja autorizada.
+
 # Vivi · Captura Shopee desktop (catálogo)
 
 ## Versão 0.8.1
