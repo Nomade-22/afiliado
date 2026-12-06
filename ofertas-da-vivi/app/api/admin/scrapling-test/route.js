@@ -17,12 +17,12 @@ export async function GET(){
     WHERE active=TRUE AND item_id ~ '^[0-9]{1,24}$'
       AND shop_id ~ '^[0-9]{1,24}$'
     ORDER BY CASE WHEN LOWER(title) LIKE '%play & joy%' THEN 0 ELSE 1 END,
-     updated_at DESC LIMIT 20`,
+     updated_at DESC`,
    sql`SELECT run_id,status,started_at,finished_at,results_json,notes
     FROM vivi_scrapling_test_runs ORDER BY finished_at DESC LIMIT 2`,
    sql`SELECT offer_id,item_id,shop_id,title,description,images_json,source_url,
      duplicate_images_removed,captured_at
-     FROM vivi_extension_test_captures ORDER BY captured_at DESC LIMIT 120`
+     FROM vivi_extension_test_captures ORDER BY captured_at DESC`
   ]);
   function galleryCount(raw){
    try{const value=JSON.parse(raw||'[]');return Array.isArray(value)?value.length:0}
@@ -37,7 +37,7 @@ export async function GET(){
     itemId:p.item_id,shopId:p.shop_id,
     sourceUrl:'https://shopee.com.br/product/'+p.shop_id+'/'+p.item_id,
     cover:p.image,descriptionChars:Number(p.description_chars||0),
-    galleryCount:galleryCount(p.product_images)})),
+    galleryCount:galleryCount(p.product_images),galleryNeedsReview:(()=>{try{return JSON.parse(p.product_images||'[]').some(u=>/_tn(?:\.|$)|@resize_w\d+|_\d+x\d+/i.test(u))}catch{return true}})()})),
    captures:captures.filter(c=>products.some(p=>p.id===c.offer_id)).map(c=>({
     offerId:c.offer_id,itemId:c.item_id,shopId:c.shop_id,title:c.title,
     description:c.description,images:(()=>{try{const v=JSON.parse(c.images_json||'[]');return Array.isArray(v)?v:[]}catch{return []}})(),
