@@ -256,7 +256,7 @@ export default function ScraplingTestPanel(){
    if(!response.ok)throw Error(result.error||'Não foi possível salvar a captura.');
    try{sessionStorage.removeItem('vivi-pending-capture-v1');sessionStorage.removeItem('vivi-pending-capture-auto-save-v1')}catch{}
    setCaptureJson('');
-   setCaptureMessage({success:true,text:'Captura de '+result.title+(automatic?' recebida automaticamente':' recebida')+': '+result.imageCount+' fotos e '+result.descriptionChars+' caracteres. '+(result.publicStorefrontChanged?'Informações novas aplicadas à loja.':'As informações já existentes foram preservadas; nenhum conteúdo melhor foi substituído.')});
+   setCaptureMessage({success:true,text:'Captura de '+result.title+(automatic?' recebida automaticamente':' recebida')+': '+result.imageCount+' fotos e '+result.descriptionChars+' caracteres. '+(result.videoSaved?'Vídeo salvo na página do produto. ':'')+(result.publicStorefrontChanged?'Informações novas aplicadas à loja.':'As informações já existentes foram preservadas; nenhum conteúdo melhor foi substituído.')});
    await load();
   }catch(error){
    // Se houver erro de rede ou validação, evitar repetições automáticas; permitir revisão manual.
@@ -415,7 +415,7 @@ export default function ScraplingTestPanel(){
        <img src={item.cover||'/images/produto-1.webp'} alt="" loading="lazy"
         onError={e=>{e.currentTarget.src='/images/produto-1.webp'}}/>
        <div><h3>{item.title}</h3>
-        <p>Na loja: {item.descriptionChars} caracteres de descrição · {item.galleryCount} imagem(ns) cadastrada(s)</p>
+        <p>Na loja: {item.descriptionChars} caracteres de descrição · {item.galleryCount} imagem(ns) cadastrada(s){item.hasVideo?' · Vídeo cadastrado':''}</p>
         {viviShopeeProductUrl(item.shopId,item.itemId)&&<div className="vivi-scrapling-open-actions">
          {isAndroid&&<button className="vivi-scrapling-chrome-btn" type="button"
           onClick={()=>copyShopeeUrl(viviShopeeProductUrl(item.shopId,item.itemId),item.itemId)}
