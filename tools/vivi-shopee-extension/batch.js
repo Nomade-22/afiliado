@@ -6,7 +6,7 @@
  'use strict';
  const ADMIN_ORIGIN='https://ofertas-da-vivi.vercel.app';
  const KEY='viviPilotBatch';
- const MAX_ITEMS=20;
+ const MAX_ITEMS=500;
  let processing=false;
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const numeric=value=>/^\d{1,24}$/.test(String(value||''));
@@ -83,6 +83,21 @@
    return Boolean(m&&m[1]===String(item.shopId)&&m[2]===String(item.itemId));
   }catch{return false;}
  }
+ function mergeCaptureImages(oldImages,newImages){
+  const map=new Map();
+  for(const raw of [...oldImages,...newImages]){
+   try{
+    const u=new URL(raw);
+    if(u.protocol!=='https:')continue;
+    const cdn=(u.hostname.endsWith('.img.susercontent.com')||['cf.shopee.com.br','cf.shopee.sg'].includes(u.hostname))&&u.pathname.startsWith('/file/');
+    const key=cdn?'shopee:'+u.pathname.slice(6).replace(/(?:_tn|@resize_w\d+_n[lq]|_\d+x\d+)(?=\.|$)/gi,'').replace(/\.(webp|jpeg|jpg|png)$/i,''):u.href;
+    const m=u.pathname.match(/@resize_w(\d+)|_(\d+)x\d+/i);
+    const quality=m?Number(m[1]||m[2]):/_tn(?:\.|$)/i.test(u.pathname)?1:10000;
+    if(!map.has(key)||quality>map.get(key).quality)map.set(key,{raw,quality});
+   }catch{}
+  }
+  return [...map.values()].map(x=>x.raw).slice(0,16);
+ }
  function mergeSameItemCapture(best,incoming,item){
   if(!sameItemCapture(incoming,item))return best;
   if(!best)return {...incoming,sourceUrl:item.sourceUrl};
@@ -93,7 +108,7 @@
   return {...best,
    // Uma fonte pode fornecer as fotos e outra a descrição. Preservar cada campo.
    description:newDesc.length>oldDesc.length?newDesc:oldDesc,
-   images:newImages.length>oldImages.length?newImages:oldImages,
+   images:mergeCaptureImages(oldImages,newImages),
    sourceUrl:item.sourceUrl,
    duplicateImagesRemoved:Math.max(Number(best.duplicateImagesRemoved||0),Number(incoming.duplicateImagesRemoved||0))};
  }
@@ -126,6 +141,34 @@
     try{
      const results=await chrome.scripting.executeScript({target:{tabId},files:['capture-page.js']});
      const captured=results?.[0]?.result;
+     if(sameItemCapture(captured,item)&&Array.isArray(captured.images)&&captured.images.some(u=>/_tn(?:\.|$)|@resize_w\d+|_\d+x\d+/i.test(u))){
+      // Testar a versão original apenas no CDN Shopee e só substituir após
+      // confirmar que a imagem realmente carrega em uma resolução superior.
+      try{
+       const upgrades=await chrome.scripting.executeScript({target:{tabId},func:async urls=>{
+        const measure=url=>new Promise(resolve=>{
+         const img=new Image();const timer=setTimeout(()=>resolve(0),3500);
+         img.onload=()=>{clearTimeout(timer);resolve(img.naturalWidth*img.naturalHeight)};
+         img.onerror=()=>{clearTimeout(timer);resolve(0)};img.src=url;
+        });
+        return Promise.all(urls.map(async url=>{
+         try{
+          const u=new URL(url);
+          if(u.protocol!=='https:'||!u.hostname.endsWith('.img.susercontent.com'))return url;
+          const clean=u.pathname.replace(/(_tn|@resize_w\d+_n[lq]|_\d+x\d+)(?=\.|$)/gi,'');
+          if(clean===u.pathname)return url;
+          u.pathname=clean;
+          const candidates=[u.href];
+          if(/\.(webp|jpg|jpeg|png)$/i.test(u.pathname)){u.pathname=u.pathname.replace(/\.(webp|jpg|jpeg|png)$/i,'');candidates.push(u.href);}
+          const [small,...sizes]=await Promise.all([measure(url),...candidates.map(measure)]);
+          const best=Math.max(...sizes);
+          return best>small&&best>=640000?candidates[sizes.indexOf(best)]:url;
+         }catch{return url}
+        }));
+       },args:[captured.images]});
+       if(Array.isArray(upgrades?.[0]?.result))captured.images=upgrades[0].result;
+      }catch{}
+     }
      best=mergeSameItemCapture(best,captured,item);
      if(best&&validCapture(best,item))return {payload:best,partial:false};
     }catch{

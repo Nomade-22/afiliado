@@ -104,11 +104,39 @@ test('sem nenhuma informação, não salva dados vazios',async()=>{
 });
 test('endpoint preserva conteúdo válido e promove apenas descrição/galeria à vitrine',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../../../ofertas-da-vivi/app/api/admin/scrapling-test/extension/route.js'),'utf8');
- assert.match(source,/vivi_extension_test_captures\.description/);
- assert.match(source,/ELSE vivi_extension_test_captures\.description/);
- assert.match(source,/jsonb_array_length\(EXCLUDED\.images_json::jsonb\)>/);
+ assert.match(source,/mergeGallery\(parseGallery\(matched.product_images\),bestImages\)/);
+ assert.match(source,/product_images IS NOT DISTINCT FROM/);
  assert.match(source,/UPDATE vivi_offers SET/);
- assert.match(source,/publicStorefrontChanged:updated.length>0/);
+ assert.match(source,/publicStorefrontChanged:galleryChanged\|\|descriptionChanged/);
  assert.doesNotMatch(source,/SET price=/i);
  assert.doesNotMatch(source,/SET updated_at=/i);
+});
+
+test('prefere foto sem sufixo de miniatura quando o número de imagens é igual',async()=>{
+ const base='https://down-br.img.susercontent.com/file/bolsa-1';
+ const h=harness({first:captured({images:[base+'_tn']}),second:captured({images:[base],description:'Descrição completa do mesmo anúncio com todas as informações úteis.'})});
+ await h.send({type:'viviBatchStart',adminTabId:1,items:[item]});
+ await h.complete();
+ assert.equal(h.saved[0].images[0],base);
+});
+
+test('galeria de seis fotos melhores atualiza oito URLs antigas sem perder fotos distintas',async()=>{
+ const {mergeGallery}=await import('../../../ofertas-da-vivi/lib/gallery-quality.mjs');
+ const base='https://down-br.img.susercontent.com/file/';
+ const old=[base+'a',base+'b@resize_w164_nl.webp',base+'c@resize_w160_nl.webp','https://cf.shopee.com.br/file/a',base+'d',base+'e',base+'f',base+'extra'];
+ const fresh=['a','b','c','d','e','f'].map(x=>base+x);
+ const result=mergeGallery(old,fresh);
+ assert.equal(result.length,7);
+ assert.ok(result.includes(base+'extra'));
+ assert.ok(result.includes(base+'b')&&result.includes(base+'c'));
+ assert.ok(!result.some(u=>u.includes('@resize')));
+ assert.deepEqual(mergeGallery(result,old),result);
+});
+
+test('a capa mantém a foto escolhida e ganha a resolução maior da mesma foto',async()=>{
+ const {upgradeCover}=await import('../../../ofertas-da-vivi/lib/gallery-quality.mjs');
+ const base='https://down-br.img.susercontent.com/file/';
+ assert.equal(upgradeCover(base+'a@resize_w164_nl.webp',[base+'b',base+'a']),base+'a');
+ assert.equal(upgradeCover(base+'a',[base+'b']),base+'a');
+ assert.equal(upgradeCover(null,[base+'b']),base+'b');
 });

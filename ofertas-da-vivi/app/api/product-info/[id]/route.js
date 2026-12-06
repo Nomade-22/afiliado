@@ -14,7 +14,9 @@ export async function GET(req,{params}){
   const rows=await sql`SELECT * FROM vivi_offers WHERE id=${id} AND active=true LIMIT 1`;
   if(!rows.length)return Response.json({error:'Produto não encontrado.'},{status:404});
   let saved=mapOffer(rows[0]);
-  const live=await getShopeeProductMetadata(rows[0]);
+  const last=Date.parse(String(rows[0].updated_from_api_at||''));
+  const fresh=Number.isFinite(last)&&last<=Date.now()&&Date.now()-last<6*3600*1000;
+  const live=fresh?null:await getShopeeProductMetadata(rows[0]);
   // As consultas feitas ao abrir a ficha também abastecem o catálogo
   // principal. Só grava preços/descontos com identificação exata na
   // Open API; a navegação nunca altera o link de afiliado ou Sub ID.

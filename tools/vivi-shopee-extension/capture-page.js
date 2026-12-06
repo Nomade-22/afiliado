@@ -131,7 +131,7 @@ function captureShopeePage(){
   push(im.currentSrc);push(im.getAttribute('data-src'));push(im.getAttribute('data-original'));
   push(im.getAttribute('src'));
   const srcset=im.getAttribute('srcset');
-  if(srcset)push(srcset.split(',').pop()?.trim().split(/\s+/)[0]);
+  if(srcset)for(const part of srcset.split(','))push(part.trim().split(/\s+/)[0]);
  };
  const gallerySet=new Set();
  const titleNode=document.querySelector('h1')||document.querySelector('[data-sqe="name"]');
@@ -157,15 +157,16 @@ function captureShopeePage(){
   }
  }
  push(meta('og:image'));
- const seen=new Set(),images=[];let duplicates=0;
+ const selected=new Map();let duplicates=0;
+ const quality=url=>{const path=new URL(url).pathname;const size=path.match(/@resize_w(\d+)|_(\d+)x\d+/i);return size?Number(size[1]||size[2]):/_tn(?:\.|$)/i.test(path)?1:10000;};
  for(const raw of candidateUrls){
   const image=goodUrl(raw);
   if(!image)continue;
   const fp=fingerprint(image);
-  if(seen.has(fp)){duplicates++;continue}
-  seen.add(fp);images.push(image);
-  if(images.length>=16)break;
+  if(selected.has(fp)){duplicates++;if(quality(image)>quality(selected.get(fp)))selected.set(fp,image);continue;}
+  selected.set(fp,image);
  }
+ const images=[...selected.values()].slice(0,16);
  if(!images.length&&description.length<35)return {error:'Nenhuma foto ou descrição encontrada. Abra a seção de detalhes e tente novamente.'};
  return {
   type:'vivi-shopee-capture-v1',shopId,itemId,title:displayTitle,

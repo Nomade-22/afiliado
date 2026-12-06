@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import {ArrowLeft,ArrowUpRight,ShoppingBag,ShieldCheck,Images,Star,Store,PackageCheck,Info,ExternalLink,Tag} from 'lucide-react';
+import {mergeGallery} from '../lib/gallery-quality.mjs';
 import {getPublicThemeCssVars} from '../lib/site-theme';
 
 const money=value=>Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -10,6 +11,8 @@ export default function ProductDetail({offer,themeSettings={}}){
  const [live,setLive]=useState(null),[warning,setWarning]=useState('');
  const [loading,setLoading]=useState(true),[selected,setSelected]=useState(0);
  useEffect(()=>{
+  const last=Date.parse(String(offer.updatedFromApiAt||''));
+  if(Number.isFinite(last)&&last<=Date.now()&&Date.now()-last<6*3600*1000){setLoading(false);return;}
   let valid=true;
   fetch('/api/product-info/'+encodeURIComponent(offer.id),{cache:'no-store'})
    .then(async r=>{if(!r.ok)throw Error('Consulta complementar indisponível.');return r.json()})
@@ -17,12 +20,11 @@ export default function ProductDetail({offer,themeSettings={}}){
    .catch(()=>{if(valid)setWarning('Não foi possível consultar dados adicionais agora.')})
    .finally(()=>{if(valid)setLoading(false)});
   return ()=>{valid=false};
- },[offer.id]);
- const photos=useMemo(()=>[...new Set([...(live?.images||[]),...(offer.images||[]),live?.image,offer.image]
-  .filter(onlyHTTPS))].slice(0,12),[live,offer.images,offer.image]);
+ },[offer.id,offer.updatedFromApiAt]);
+ const photos=useMemo(()=>mergeGallery([offer.image],offer.images||[],live?.images||[],[live?.image]).slice(0,16),[live,offer.images,offer.image]);
  const price=live?.matched&&live.priceMin!=null?live.priceMin:offer.price;
- const priceMax=live?.matched&&live.priceMax!=null?live.priceMax:null;
- const description=live?.description||offer.description;
+ const priceMax=live?.matched&&live.priceMax!=null?live.priceMax:offer.priceMax;
+ const description=offer.description||live?.description;
  const stock=live?.stockSource?live.stockQuantity:offer.stockQuantity;
  const sales=live?.matched?live.sales:offer.sales;
  const rating=live?.matched?live.ratingStar:offer.ratingStar;
@@ -41,7 +43,7 @@ export default function ProductDetail({offer,themeSettings={}}){
   <div className="vivi-product-layout">
    <section className="vivi-product-gallery">
     <div className="vivi-product-main-image"><img src={photos[selected]||photos[0]||'/images/produto-1.webp'} alt={offer.title}
-      onError={e=>{e.currentTarget.src='/images/produto-1.webp'}}/></div>
+      onError={e=>{if(!e.currentTarget.src.endsWith('/images/produto-1.webp'))e.currentTarget.src='/images/produto-1.webp'}}/></div>
     {photos.length>1&&<div className="vivi-product-thumbs">{photos.map((p,i)=><button key={p} type="button"
       className={selected===i?'selected':''} onClick={()=>setSelected(i)} aria-label={'Foto '+(i+1)}>
       <img src={p} alt="" loading="lazy"/></button>)}</div>}

@@ -45,7 +45,7 @@ export async function GET() {
       offers:unique.map(mapOffer),
       settings:{...defaultSettings,...settings},
       mode:'live'
-    },{headers:{'Cache-Control':'no-store'}});
+    },{headers:{'Cache-Control':'public, s-maxage=60, stale-while-revalidate=120'}});
   } catch (error) {
     const diagnostic=classifyDatabaseError(error);
     // Logue apenas a categoria; nunca registrar secrets ou URL do banco.

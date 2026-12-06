@@ -62,12 +62,12 @@
   if(message?.type==='viviAdminValidateProduct'){
    (async()=>{
     if(!num(message.shopId)||!num(message.itemId))return {error:'IDs de produto inválidos.'};
-    const r=await fetch('/api/admin/scrapling-test',{credentials:'same-origin',cache:'no-store'});
+    const r=await fetch('/api/admin/scrapling-test?view=queue',{credentials:'same-origin',cache:'no-store'});
     if(!r.ok)return {error:r.status===401?'Faça login novamente na Vivi.':'Não foi possível consultar os produtos autorizados.'};
     const data=await r.json();
     const candidate=(data.candidates||[]).find(p=>
      String(p.shopId)===String(message.shopId)&&String(p.itemId)===String(message.itemId));
-    if(!candidate)return {error:'Produto fora dos vinte anúncios do piloto.'};
+    if(!candidate)return {error:'Produto fora do catálogo ativo.'};
     return {item:{
      shopId:String(candidate.shopId),itemId:String(candidate.itemId),
      title:String(candidate.title||'Produto Shopee').slice(0,200),

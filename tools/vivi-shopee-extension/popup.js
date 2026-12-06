@@ -138,35 +138,35 @@ el('resetAuto').addEventListener('click',async()=>{
  }
 });
 // Processa somente os produtos que ainda estão sem captura completa no ambiente de teste.
-async function pendingPilotItems(){
+async function pendingPilotItems(reviewAll=false){
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
  if(!tab?.id||!/^https:\/\/ofertas-da-vivi\.vercel\.app\/adm(?:[?#]|$)/i.test(tab.url||'')){
   throw Error('Primeiro abra a aba ADM da Vivi e faça login. Depois clique no ícone da extensão.');
  }
  const response=await chrome.scripting.executeScript({
   target:{tabId:tab.id},
-  func:async()=>{
+  func:async(reviewAll)=>{
    try{
-    const response=await fetch('/api/admin/scrapling-test',{
+    const response=await fetch('/api/admin/scrapling-test?view=queue',{
      credentials:'same-origin',cache:'no-store'
     });
     if(!response.ok)return {error:response.status===401?
-     'Sessão expirada: entre novamente no ADM.':'Não foi possível consultar os produtos do piloto.'};
+     'Sessão expirada: entre novamente no ADM.':'Não foi possível consultar os produtos do catálogo.'};
     const data=await response.json();
     const captures=new Map((data.captures||[]).map(c=>[c.offerId,c]));
     const pending=(data.candidates||[]).filter(p=>{
      const c=captures.get(p.id);
      const hasDescription=Number(p.descriptionChars||0)>=25||String(c?.description||'').trim().length>=25;
      const hasPhotos=Number(p.galleryCount||0)>=1||(Array.isArray(c?.images)&&c.images.length>0);
-     return !hasDescription||!hasPhotos;
+     return reviewAll||!hasDescription||!hasPhotos||p.galleryNeedsReview===true;
     }).map(p=>({
      title:String(p.title||'Produto Shopee').slice(0,200),
      shopId:String(p.shopId),itemId:String(p.itemId),
      sourceUrl:'https://shopee.com.br/product/'+p.shopId+'/'+p.itemId
     }));
-    return {items:pending,all:data.candidates?.length||0};
+    return {items:pending.slice(0,500),all:data.candidates?.length||0};
    }catch{return {error:'Falha ao consultar o painel ADM.'}}
-  }
+  },args:[reviewAll]
  });
  const data=response?.[0]?.result;
  if(!data||data.error)throw Error(data?.error||'Sem resposta da aba Vivi.');
@@ -198,14 +198,14 @@ async function refreshBatchUI(){
 }
 el('batchRun').addEventListener('click',async()=>{
  el('batchRun').disabled=true;
- el('batchState').textContent='Preparando lista do piloto…';
+ el('batchState').textContent='Preparando lista do catálogo…';
  try{
   // Deve ser solicitado diretamente pelo clique: permissão restrita à Shopee.
   const granted=await chrome.permissions.request({origins:VIVI_AUTO_ORIGINS});
   if(!granted)throw Error('O Chrome não concedeu acesso às páginas Shopee.');
-  const plan=await pendingPilotItems();
+  const plan=await pendingPilotItems(el('batchAll').checked);
   if(plan.items.length===0){
-   el('batchState').textContent='Todos os '+plan.all+' produtos do piloto já têm fotos e descrição de teste.';
+   el('batchState').textContent='Todos os '+plan.all+' produtos do catálogo já têm fotos e descrição de teste.';
    return;
   }
   const answer=await chrome.runtime.sendMessage({

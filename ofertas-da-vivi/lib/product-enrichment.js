@@ -1,3 +1,4 @@
+import {mergeGallery,upgradeCover} from './gallery-quality.mjs';
 import {getShopeeProductMetadata} from './shopee-product';
 import {parseShopeeItemIds,canonicalShopeeItem,identifyShopeeLink} from './shopee-public-metadata';
 
@@ -65,7 +66,7 @@ export async function enrichProducts(sql,ids,override=''){
   const fetchedIds=data?.ids||overrideIds;
   const identifiedNew=Boolean(fetchedIds?.itemId&&fetchedIds?.shopId&&
    (!row.item_id||!row.shop_id));
-  if(fetchedIds?.itemId&&fetchedIds?.shopId){
+  if(fetchedIds?.itemId&&fetchedIds?.shopId&&(identifiedNew||Boolean(override&&overrideIds))){
    try{
     await sql`UPDATE vivi_offers
      SET item_id=COALESCE(item_id,${fetchedIds.itemId}),
@@ -103,12 +104,11 @@ export async function enrichProducts(sql,ids,override=''){
   const description=oldDescription||String(data.description||'').trim().slice(0,6000)||null;
   const hasAddedDescription=!oldDescription&&Boolean(description);
   const before=[...new Set(existingImages(row.product_images).map(safeImage).filter(Boolean))];
-  const gallery=[...new Set([...before,...(data.images||[]),data.image,row.image]
-   .map(safeImage).filter(Boolean))].slice(0,12);
+  const gallery=mergeGallery(before,[...(data.images||[]),data.image,row.image].map(safeImage).filter(Boolean)).slice(0,16);
   const newPhotos=gallery.filter(x=>!before.includes(x));
-  const image=safeImage(row.image)||safeImage(data.image)||gallery[0]||null;
+  const image=upgradeCover(safeImage(row.image)||safeImage(data.image),gallery);
   try{
-   await sql`UPDATE vivi_offers SET
+   const changed=await sql`UPDATE vivi_offers SET
     image=${image},product_description=${description},
     product_images=${JSON.stringify(gallery)},
     shop_name=COALESCE(shop_name,${data.shopName||null}),
@@ -121,7 +121,8 @@ export async function enrichProducts(sql,ids,override=''){
     rating_star=COALESCE(${data.ratingStar??null},rating_star),
     stock_quantity=COALESCE(${data.stockSource?data.stockQuantity:null},stock_quantity),
     updated_from_api_at=NOW(),updated_at=NOW()
-    WHERE id=${id}`;
+    WHERE id=${id} AND product_images IS NOT DISTINCT FROM ${row.product_images} AND product_description IS NOT DISTINCT FROM ${row.product_description} AND image IS NOT DISTINCT FROM ${row.image} RETURNING id`;
+   if(!changed.length){report.errors.push({id,reason:'Produto alterado durante a sincronização; preservamos os dados mais recentes.'});continue;}
    if(hasAddedDescription)report.descriptionsAdded++;
    report.newPhotos+=newPhotos.length;
    if(!row.image&&image)report.mainPhotos++;
