@@ -167,11 +167,52 @@ function captureShopeePage(){
   selected.set(fp,image);
  }
  const images=[...selected.values()].slice(0,16);
+ // Só URLs públicas de arquivos de vídeo do próprio anúncio, sem blobs/tokens.
+ const videoUrl=raw=>{
+  try{
+   const v=new URL(raw,location.origin);
+   if(v.protocol!=='https:'||v.username||v.password||v.port||v.search)return '';
+   if(!/(^|\.)(?:vod|video)\.susercontent\.com$/i.test(v.hostname)&&
+      !['cvf.shopee.com.br','cf.shopee.com.br'].includes(v.hostname))return '';
+   if(!/\.(mp4|webm)$/i.test(v.pathname))return '';
+   v.hash='';return v.href;
+  }catch{return ''}
+ };
+ let video='';
+ for(const node of document.querySelectorAll('video')){
+  const rect=node.getBoundingClientRect(),y=rect.top+scrollY;
+  if(y<0||y>threshold||rect.width<100||rect.height<80)continue;
+  for(const raw of [node.currentSrc,node.getAttribute('src'),...Array.from(node.querySelectorAll('source'),x=>x.getAttribute('src'))]){
+   if(raw&&(video=videoUrl(raw)))break;
+  }
+  if(video)break;
+ }
+ if(!video){
+  for(const script of [...scriptNodes].slice(0,12)){
+   try{
+    const queue=[JSON.parse(script.textContent)];
+    for(let i=0;i<45&&queue.length&&!video;i++){
+     const node=queue.shift();
+     if(Array.isArray(node)){queue.push(...node.slice(0,20));continue}
+     if(!node||typeof node!=='object')continue;
+     const types=Array.isArray(node['@type'])?node['@type']:[node['@type']];
+     if(types.some(x=>String(x).toLowerCase()==='product')){
+      for(const v of Array.isArray(node.video)?node.video:[node.video]){
+       const raw=typeof v==='string'?v:v?.contentUrl;
+       if(raw&&(video=videoUrl(raw)))break;
+      }
+     }
+     if(node['@graph'])queue.push(node['@graph']);
+    }
+   }catch{}
+   if(video)break;
+  }
+ }
  if(!images.length&&description.length<35)return {error:'Nenhuma foto ou descrição encontrada. Abra a seção de detalhes e tente novamente.'};
  return {
   type:'vivi-shopee-capture-v1',shopId,itemId,title:displayTitle,
   sourceUrl:'https://shopee.com.br'+u.pathname,
-  description,images,duplicateImagesRemoved:duplicates,
+  description,images,video,duplicateImagesRemoved:duplicates,
   capturedAt:new Date().toISOString(),
   note:'Dados visíveis no navegador; requer revisão antes de usar'
  };
