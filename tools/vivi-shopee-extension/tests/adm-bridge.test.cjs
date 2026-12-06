@@ -30,7 +30,7 @@ function harness({origin='https://ofertas-da-vivi.vercel.app',pathname='/adm'}={
  const ctx={window:win,location:win.location,chrome,
   fetch:async(url,options)=>{
    requests.push({url,options});
-   if(url==='/api/admin/scrapling-test')return {
+   if(url==='/api/admin/scrapling-test?view=queue')return {
     ok:true,json:async()=>({candidates:[{shopId:'379854024',itemId:'21197672110',title:sample.title}]})
    };
    return {ok:true,status:200,json:async()=>({ok:true,imageCount:1,descriptionChars:sample.description.length})};
@@ -86,7 +86,7 @@ test('a validação do produto exige correspondência com a lista do servidor',a
   type:'viviAdminValidateProduct',shopId:'379854024',itemId:'4444444'
  });
  assert.match(denied.error,/fora do catálogo ativo/i);
- assert.equal(h.requests[0].url,'/api/admin/scrapling-test');
+ assert.equal(h.requests[0].url,'/api/admin/scrapling-test?view=queue');
 });
 test('retorna sucesso somente após resposta confirmada da API',async()=>{
  const h=harness();

@@ -24,7 +24,7 @@ export default function CatalogActionsPanel({offers=[],onCompleted}){
  }
  useEffect(()=>{
   refreshSyncHistory();
-  const timer=setInterval(refreshSyncHistory,30000);
+  const timer=setInterval(()=>{if(document.visibilityState==='visible')refreshSyncHistory()},120000);
   return ()=>clearInterval(timer);
  },[]);
  const formatDate=value=>value?new Date(value).toLocaleString('pt-BR',{

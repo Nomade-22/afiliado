@@ -147,7 +147,7 @@ async function pendingPilotItems(reviewAll=false){
   target:{tabId:tab.id},
   func:async(reviewAll)=>{
    try{
-    const response=await fetch('/api/admin/scrapling-test',{
+    const response=await fetch('/api/admin/scrapling-test?view=queue',{
      credentials:'same-origin',cache:'no-store'
     });
     if(!response.ok)return {error:response.status===401?

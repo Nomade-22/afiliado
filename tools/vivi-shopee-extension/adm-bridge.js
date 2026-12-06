@@ -62,7 +62,7 @@
   if(message?.type==='viviAdminValidateProduct'){
    (async()=>{
     if(!num(message.shopId)||!num(message.itemId))return {error:'IDs de produto inválidos.'};
-    const r=await fetch('/api/admin/scrapling-test',{credentials:'same-origin',cache:'no-store'});
+    const r=await fetch('/api/admin/scrapling-test?view=queue',{credentials:'same-origin',cache:'no-store'});
     if(!r.ok)return {error:r.status===401?'Faça login novamente na Vivi.':'Não foi possível consultar os produtos autorizados.'};
     const data=await r.json();
     const candidate=(data.candidates||[]).find(p=>

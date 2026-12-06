@@ -19,7 +19,7 @@ export default async function ProductPage({params}){
  }catch{notFound()}
  return <ProductDetail themeSettings={{...defaultSettings,...themeSettings}} offer={{
   id:offer.id,internalCode:offer.internalCode,title:offer.title,
-  category:offer.category,price:offer.price,oldPrice:offer.oldPrice,
+  category:offer.category,price:offer.price,oldPrice:offer.oldPrice,priceMax:offer.priceMax,updatedFromApiAt:offer.updatedFromApiAt,
   shopType:offer.shopType,isOfficialShop:offer.isOfficialShop,
   image:offer.image,images:offer.images,shopName:offer.shopName,
   sales:offer.sales,ratingStar:offer.ratingStar,

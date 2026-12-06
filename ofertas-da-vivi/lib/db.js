@@ -188,7 +188,7 @@ export const mapOffer=o=>{
  sales:numberOrNull(o.sales),ratingStar:numberOrNull(o.rating_star),
  internalCode:o.internal_code??null,importedAt:o.imported_at??null,affiliateStatus:o.affiliate_status??'legacy',
  description:o.product_description??null,
- images:(()=>{try{const v=JSON.parse(o.product_images||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,12):[]}catch{return []}})(),
+ images:(()=>{try{const v=JSON.parse(o.product_images||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,16):[]}catch{return []}})(),
  stockQuantity:o.stock_quantity??null,updatedFromApiAt:o.updated_from_api_at??null,
  affiliateLinkSource:o.affiliate_link_source??null,
  dedupeKey:o.dedupe_key??null,

@@ -12,7 +12,7 @@ test('API do painel e recebimento da captura consultam o catálogo ativo',()=>{
  assert.doesNotMatch(api,/updated_at DESC LIMIT 20/);
  assert.match(save,/item_id=\$\{itemId\} AND shop_id=\$\{shopId\}/);
  assert.match(save,/ativo no catálogo/);
- assert.match(api,/vivi_extension_test_captures ORDER BY captured_at DESC/);
+ assert.match(api,/vivi_extension_test_captures WHERE offer_id IN/);
 });
 test('painel exibe vinte cards e total dinâmico',()=>{
  const panel=read('ofertas-da-vivi/components/ScraplingTestPanel.jsx');

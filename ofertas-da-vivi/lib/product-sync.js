@@ -45,7 +45,7 @@ export async function startProductSync(sql,origin){
    WHERE status='running' AND started_at < NOW()-INTERVAL '150 minutes'`;
  const active=await sql`SELECT * FROM vivi_product_sync_runs WHERE status='running' LIMIT 1`;
  if(active.length)return {...summary(active[0]),alreadyRunning:true};
- const items=await sql`SELECT id FROM vivi_offers ORDER BY id LIMIT ${MAX_PRODUCTS}`;
+ const items=await sql`SELECT id FROM vivi_offers WHERE active=TRUE ORDER BY id LIMIT ${MAX_PRODUCTS}`;
  const ids=items.map(x=>String(x.id));
  const id=randomUUID();
  try{

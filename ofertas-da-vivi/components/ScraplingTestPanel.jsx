@@ -82,8 +82,7 @@ export default function ScraplingTestPanel(){
   }catch(e){setError(String(e?.message||e))}
   finally{setBusy(false)}
  },[]);
- useEffect(()=>{load();const interval=setInterval(load,45000);
-  return ()=>clearInterval(interval)},[load]);
+ useEffect(()=>{load()},[load]);
 
  useEffect(()=>{
   const done=(requestId,result)=>{
