@@ -109,6 +109,7 @@
    // Uma fonte pode fornecer as fotos e outra a descrição. Preservar cada campo.
    description:newDesc.length>oldDesc.length?newDesc:oldDesc,
    images:mergeCaptureImages(oldImages,newImages),
+   video:incoming.video||best.video||'',
    sourceUrl:item.sourceUrl,
    duplicateImagesRemoved:Math.max(Number(best.duplicateImagesRemoved||0),Number(incoming.duplicateImagesRemoved||0))};
  }
