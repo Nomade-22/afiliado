@@ -6,28 +6,28 @@ const test=require('node:test');
 const root=path.resolve(__dirname,'../../..');
 const read=relative=>fs.readFileSync(path.join(root,relative),'utf8');
 
-test('API do painel e recebimento da captura compartilham o limite de vinte anúncios',()=>{
+test('API do painel e recebimento da captura consultam o catálogo ativo',()=>{
  const api=read('ofertas-da-vivi/app/api/admin/scrapling-test/route.js');
  const save=read('ofertas-da-vivi/app/api/admin/scrapling-test/extension/route.js');
- assert.match(api,/updated_at DESC LIMIT 20/);
- assert.match(save,/updated_at DESC LIMIT 20/);
- assert.match(save,/entre os 20 anúncios do piloto/);
- assert.match(api,/vivi_extension_test_captures ORDER BY captured_at DESC LIMIT 120/);
+ assert.doesNotMatch(api,/updated_at DESC LIMIT 20/);
+ assert.match(save,/item_id=\$\{itemId\} AND shop_id=\$\{shopId\}/);
+ assert.match(save,/ativo no catálogo/);
+ assert.match(api,/vivi_extension_test_captures ORDER BY captured_at DESC/);
 });
 test('painel exibe vinte cards e total dinâmico',()=>{
  const panel=read('ofertas-da-vivi/components/ScraplingTestPanel.jsx');
- assert.match(panel,/Comparação dos 20 produtos/);
- assert.match(panel,/Teste de importação Shopee — 20 produtos/);
- assert.match(panel,/\{index\+1\}\/\{data\?\.candidates\?\.length\|\|20\}/);
+ assert.match(panel,/Comparação dos produtos do catálogo/);
+ assert.match(panel,/Atualização de produtos Shopee/);
+ assert.match(panel,/\{index\+1\}\/\{data\?\.candidates\?\.length\|\|0\}/);
  assert.match(panel,/Na loja: \{item\.descriptionChars\}/);
 });
-test('extensão suporta lote e sessão de vinte',()=>{
+test('extensão suporta lote do catálogo e sessão contínua limitada',()=>{
  const batch=read('tools/vivi-shopee-extension/batch.js');
  const background=read('tools/vivi-shopee-extension/background.js');
  const manifest=JSON.parse(read('tools/vivi-shopee-extension/manifest.json'));
- assert.match(batch,/const MAX_ITEMS=20;/);
+ assert.match(batch,/const MAX_ITEMS=500;/);
  assert.match(background,/const MAX_PER_SESSION=20;/);
- assert.equal(manifest.version,'0.7.0');
+ assert.equal(manifest.version,'0.8.0');
 });
 test('o catálogo público continua expondo galerias e descrições sem mudar preços ou comissões',()=>{
  const mapper=read('ofertas-da-vivi/lib/db.js');
