@@ -16,6 +16,14 @@ function SourceHeading({source,title,Icon,accent,background}){
   <div style={{minWidth:0}}><span style={{fontSize:11,fontWeight:800,letterSpacing:'.06em',color:accent}}>{source}</span><h2 style={{fontSize:21,margin:'3px 0 0',lineHeight:1.25}}>{title}</h2></div>
  </div>;
 }
+function historyCoverage(report){
+ if(!report)return 'complete';
+ const day=new Date(report.updatedAt).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
+ const shift=n=>new Date(Date.parse(day+'T00:00:00Z')-n*86400000).toISOString().slice(0,10);
+ const end=shift(report.period==='yesterday'?1:0);
+ const start=shift(report.period==='yesterday'?1:report.period==='7'?6:report.period==='30'?29:0);
+ return end<'2026-12-07'?'unavailable':start<='2026-12-07'?'partial':'complete';
+}
 const statusNames={UNPAID:'Não pago',PENDING:'Pendente',COMPLETED:'Concluído',CANCELLED:'Cancelado',OTHER:'Outros'};
 function KeyValue({name,value,small}){return <div style={metric}><span style={{color:'#7b7e88',fontSize:13}}>{name}</span><b style={{fontSize:small?18:23}}>{value}</b></div>}
 function CsvDownload({report}){
@@ -127,6 +135,7 @@ export default function SalesPanel(){
     setClickImport(data);
    }catch(e){setClickError(e.message)}finally{setClickBusy(false)}
  }
+ const coverage=historyCoverage(siteReport);
  const summary=report||{};
  const st=summary.statusCounts||{};
  return <div style={{maxWidth:1140}}>
@@ -201,11 +210,12 @@ export default function SalesPanel(){
     {siteReport&&<>
       <p style={{fontSize:13,color:'#777'}}>Período consultado: <b>{siteReport.periodLabel}</b> · Atualizado em {new Date(siteReport.updatedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'})}.{siteReport.period!==sitePeriod?' Clique em Atualizar cliques para consultar o novo período.':''}</p>
       <div style={dataBox}>
-        <KeyValue name="Cliques no período" value={siteReport.count.toLocaleString('pt-BR')}/>
-        <KeyValue name="Com Sub ID confirmado" value={siteReport.verifiedCount.toLocaleString('pt-BR')}/>
+        <KeyValue name="Cliques no período" value={coverage==='unavailable'?'Indisponível':siteReport.count.toLocaleString('pt-BR')}/>
+        <KeyValue name="Com Sub ID confirmado" value={coverage==='unavailable'?'Indisponível':siteReport.verifiedCount.toLocaleString('pt-BR')}/>
         <KeyValue name="Acumulado histórico do catálogo" value={siteReport.historicalCount.toLocaleString('pt-BR')}/>
       </div>
-      {siteReport.products.length===0?<p style={{color:'#777'}}>Nenhum redirecionamento registrado nesse período desde o início do histórico diário.</p>:
+      {coverage==='partial'&&<p style={{fontSize:12,color:'#ad5021'}}>Histórico parcial: o registro diário começou em 07/12/2026 às 19h07.</p>}
+      {coverage==='unavailable'?<p style={{color:'#777'}}>Histórico diário indisponível nesse período. Consulte o CSV oficial da Shopee abaixo.</p>:siteReport.products.length===0?<p style={{color:'#777'}}>Nenhum redirecionamento registrado no período disponível.</p>:
         <div style={{overflowX:'auto'}}><table className="admin-table"><thead><tr><th>Produto</th><th>Cliques</th><th>Com Sub ID confirmado</th></tr></thead>
           <tbody>{siteReport.products.map(o=><tr key={o.id}><td>{o.title}</td><td>{o.clicks}</td><td>{o.verifiedClicks}</td></tr>)}</tbody>
         </table></div>}
@@ -217,9 +227,9 @@ export default function SalesPanel(){
     </details>
   </section>
   <section style={panel}>
-    <h2 style={{fontSize:20,marginTop:0}}>Importar relatório oficial de cliques Shopee</h2>
+    <SourceHeading source="CSV SHOPEE" title="Cliques oficiais" Icon={FileDown} accent="#c54b1b" background="#fff0e7"/>
     <p style={{fontSize:13,color:'#777',lineHeight:1.6}}>
-      A API de afiliados não disponibiliza a contagem total de cliques. Exporte o relatório no Portal da Shopee e envie o arquivo Excel (.xlsx) ou CSV aqui. O arquivo é analisado nesta sessão e <b>não é salvo no nosso banco</b>.
+      Importe o CSV ou Excel do Portal da Shopee. Consulta nesta sessão, sem gravar no Neon.
     </p>
     <input type="file" accept=".xlsx,.csv" aria-label="Selecionar relatório de cliques Shopee" onChange={e=>importClicks(e.target.files?.[0])} style={{display:'block',maxWidth:'100%',padding:'10px 0'}}/>
     {clickBusy&&<p style={{color:'#777'}}>Analisando relatório...</p>}
@@ -227,8 +237,11 @@ export default function SalesPanel(){
     {clickImport&&<div style={{marginTop:12}}>
       <div style={dataBox}>
         <KeyValue name="Linhas de dados" value={clickImport.rows}/>
-        <KeyValue name="Cliques (coluna do arquivo)" value={clickImport.officialClicks===null?'Não identificados':clickImport.officialClicks.toLocaleString('pt-BR')}/>
+        <KeyValue name="Cliques oficiais" value={clickImport.officialClicks===null?'Não identificados':clickImport.officialClicks.toLocaleString('pt-BR')}/>
+        {clickImport.identifiableClicks!=null&&<KeyValue name="Com Sub ID" value={clickImport.identifiableClicks}/>}
       </div>
+      {clickImport.byDay?.length>0&&<div style={{overflowX:'auto',marginBottom:12}}><b>Cliques por dia</b><table className="admin-table"><thead><tr><th>Dia do relatório</th><th>Cliques</th></tr></thead><tbody>{clickImport.byDay.map(o=><tr key={o.day}><td>{o.day.split('-').reverse().join('/')}</td><td>{o.count}</td></tr>)}</tbody></table></div>}
+      {clickImport.bySource?.length>0&&<div style={{marginBottom:12}}><b>Origem dos cliques</b>{clickImport.bySource.map(o=><div key={o.source} style={{display:'flex',justifyContent:'space-between',gap:10,padding:'8px 0',borderBottom:'1px solid #eee',fontSize:13}}><span>{o.source}</span><strong>{o.count}</strong></div>)}</div>}
       <p style={{fontSize:12,color:'#7b7e88',lineHeight:1.5}}>{clickImport.message} Colunas detectadas: {(clickImport.columns||[]).join(', ')||'Nenhuma'}.</p>
       {clickImport.bySubId?.length>0&&<div style={{marginTop:10}}>
         <b>Desempenho por Sub ID ({clickImport.groupUnit})</b>
