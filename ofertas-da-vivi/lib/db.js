@@ -5,6 +5,17 @@ export const hasDatabase = () => Boolean(process.env.DATABASE_URL && process.env
 export function getExistingDB(){
  return hasDatabase()?neon(process.env.DATABASE_URL):null;
 }
+// Also used on the first purchase after a deployment if ADM has not loaded yet.
+export async function ensureDailyClickTable(sql){
+ await sql`CREATE TABLE IF NOT EXISTS vivi_offer_click_days (
+    day DATE NOT NULL,
+    offer_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    clicks BIGINT NOT NULL DEFAULT 0,
+    verified_clicks BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, offer_id)
+  )`;
+}
 export async function getDB(){
  if(!hasDatabase())return null;
  const sql=neon(process.env.DATABASE_URL);
@@ -51,6 +62,7 @@ export async function getDB(){
     stock_quantity INTEGER,
     updated_from_api_at TIMESTAMPTZ
   )`;
+  await ensureDailyClickTable(sql);
   await sql`CREATE TABLE IF NOT EXISTS vivi_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
   await sql`CREATE TABLE IF NOT EXISTS vivi_banner_media (
     id TEXT PRIMARY KEY,
