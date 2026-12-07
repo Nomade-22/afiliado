@@ -9,6 +9,13 @@ const action={border:'1px solid #e6602d',padding:'11px 15px',borderRadius:10,bac
 const dataBox={display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:12,marginBottom:17};
 const metric={borderRadius:12,background:'#fbf6f3',padding:15,display:'flex',flexDirection:'column',gap:8};
 const btn={...action,background:'#f45b24',color:'white',border:0};
+const controls={display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'};
+function SourceHeading({source,title,Icon,accent,background}){
+ return <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:16}}>
+  <div style={{display:'grid',placeItems:'center',width:42,height:42,borderRadius:12,background,color:accent,flexShrink:0}}><Icon size={22}/></div>
+  <div style={{minWidth:0}}><span style={{fontSize:11,fontWeight:800,letterSpacing:'.06em',color:accent}}>{source}</span><h2 style={{fontSize:21,margin:'3px 0 0',lineHeight:1.25}}>{title}</h2></div>
+ </div>;
+}
 const statusNames={UNPAID:'Não pago',PENDING:'Pendente',COMPLETED:'Concluído',CANCELLED:'Cancelado',OTHER:'Outros'};
 function KeyValue({name,value,small}){return <div style={metric}><span style={{color:'#7b7e88',fontSize:13}}>{name}</span><b style={{fontSize:small?18:23}}>{value}</b></div>}
 function CsvDownload({report}){
@@ -124,9 +131,8 @@ export default function SalesPanel(){
  const st=summary.statusCounts||{};
  return <div style={{maxWidth:1140}}>
   <section style={panel}>
-   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}>
-    <div><div style={{fontSize:13,color:'#888'}}>Dados da conta de afiliado · Shopee Open API</div><h2 style={{fontSize:23,margin:'7px 0 3px'}}>Vendas e comissões</h2></div>
-    <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+   <SourceHeading source="API SHOPEE" title="Vendas e comissões" Icon={ShoppingBag} accent="#c54b1b" background="#fff0e7"/>
+   <div style={controls}>
      <select aria-label="Período de vendas" style={{...action,color:'#222'}} value={days} disabled={busy} onChange={e=>{setDays(e.target.value);setShareUrl('');setSummaryCopied(false)}}>
       <option value="today">Hoje (São Paulo)</option>
       <option value="yesterday">Ontem (São Paulo)</option>
@@ -137,12 +143,13 @@ export default function SalesPanel(){
       <option value={89}>Últimos 89 dias</option>
      </select>
      <button style={btn} disabled={busy} onClick={()=>load()}><RefreshCw size={16} style={{verticalAlign:'middle'}}/> {busy?'Consultando…':'Atualizar'}</button>
+   </div>
+   <div style={{...controls,marginTop:10}}>
      {report&&<CsvDownload report={report}/>}
      <button type="button" style={action} disabled={shareBusy} onClick={shareWithChatGPT}>{shareBusy?'Gerando link seguro…':'Compartilhar com ChatGPT'}</button>
      <button type="button" style={action} disabled={!report} onClick={copySummaryToChatGPT}>{summaryCopied?'Resumo copiado!':'Copiar resumo para ChatGPT'}</button>
-    </div>
    </div>
-   <p style={{fontSize:13,color:'#84858d',lineHeight:1.5}}>Período: <b>{report?.periodLabel||'Aguardando consulta manual'}</b>. Conversões consultadas diretamente na Shopee. Os dados podem sofrer atraso, cancelamento e validação posterior. A consulta só é executada ao clicar em Atualizar. Alterar o período não faz uma consulta.</p>
+   <p style={{fontSize:12,color:'#777',margin:'12px 0 0'}}>{report?'Período: '+report.periodLabel+' · Valores sujeitos à validação.':'Aguardando consulta manual.'}</p>
    {shareError&&<p role="alert" style={{color:'#b43d27',fontSize:13}}>{shareError}</p>}
    {shareUrl&&<div style={{background:'#f2f7ff',padding:14,borderRadius:12,margin:'12px 0',fontSize:13,lineHeight:1.6}}>
      <b>{shareCopied?'Link seguro copiado!':'Link seguro gerado.'}</b>
@@ -178,22 +185,19 @@ export default function SalesPanel(){
    </>}
   </section>
   <section style={panel}>
-    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}>
-      <h2 style={{fontSize:20,margin:'0'}}><MousePointerClick size={20} style={{verticalAlign:'middle'}}/> Cliques nos botões de compra</h2>
-      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+    <SourceHeading source="NEON" title="Cliques nos botões de compra" Icon={MousePointerClick} accent="#087d69" background="#e6f6f1"/>
+    <div style={controls}>
         <select aria-label="Período dos cliques" style={{...action,color:'#222'}} disabled={siteBusy} value={sitePeriod} onChange={e=>setSitePeriod(e.target.value)}>
           <option value="today">Hoje (São Paulo)</option>
           <option value="yesterday">Ontem (São Paulo)</option>
           <option value="7">Últimos 7 dias</option>
           <option value="30">Últimos 30 dias</option>
         </select>
-        <button type="button" style={btn} disabled={siteBusy} onClick={loadSiteClicks}><RefreshCw size={16} style={{verticalAlign:'middle'}}/> {siteBusy?'Consultando…':'Atualizar cliques'}</button>
-      </div>
+        <button type="button" style={{...btn,background:'#087d69'}} disabled={siteBusy} onClick={loadSiteClicks}><RefreshCw size={16} style={{verticalAlign:'middle'}}/> {siteBusy?'Consultando…':'Atualizar cliques'}</button>
     </div>
-    <p style={{fontSize:13,color:'#777',lineHeight:1.6}}>Consulta manual e independente das vendas. Registramos os redirecionamentos do site à Shopee, não visualizações de produtos. Links com Sub ID confirmado são destacados; somente a Shopee pode confirmar a atribuição do cookie e da comissão. Testes e cliques repetidos também podem entrar no contador.</p>
-    <p style={{fontSize:13,color:'#777',lineHeight:1.6}}>O histórico diário começa com esta atualização do site. Dias anteriores não foram registrados separadamente; o acumulado antigo continua preservado.</p>
+    <p style={{fontSize:12,color:'#777',lineHeight:1.5,margin:'12px 0'}}>Redirecionamentos à Shopee, não cookies confirmados. Histórico diário desde 07/12/2026.</p>
     {siteError&&<p role="alert" style={{color:'#b43d27'}}>{siteError}</p>}
-    {!siteReport&&<p style={{color:'#777'}}>{siteBusy?'Consultando o Neon…':'Selecione o período e clique em Atualizar cliques.'}</p>}
+    {!siteReport&&<p style={{fontSize:12,color:'#777',margin:'0'}}>{siteBusy?'Consultando o Neon…':'Aguardando consulta manual.'}</p>}
     {siteReport&&<>
       <p style={{fontSize:13,color:'#777'}}>Período consultado: <b>{siteReport.periodLabel}</b> · Atualizado em {new Date(siteReport.updatedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'})}.{siteReport.period!==sitePeriod?' Clique em Atualizar cliques para consultar o novo período.':''}</p>
       <div style={dataBox}>
@@ -206,9 +210,11 @@ export default function SalesPanel(){
           <tbody>{siteReport.products.map(o=><tr key={o.id}><td>{o.title}</td><td>{o.clicks}</td><td>{o.verifiedClicks}</td></tr>)}</tbody>
         </table></div>}
     </>}
-    <p style={{fontSize:13,lineHeight:1.6}}>
-      Para conferir os cliques oficiais em todos os canais, use o <a style={{color:'#e45a20'}} href="https://affiliate.shopee.com.br/" target="_blank" rel="noopener noreferrer">Portal do Afiliado Shopee</a> → Relatório → Relatório de cliques → Exportar.
-    </p>
+    <details style={{fontSize:12,color:'#777',lineHeight:1.5,marginTop:12}}>
+      <summary style={{cursor:'pointer'}}>Sobre os cliques</summary>
+      <p>Testes e cliques repetidos podem entrar no contador. O acumulado histórico está preservado. Somente a Shopee confirma a atribuição do cookie e da comissão.</p>
+      <p>Relatório oficial: <a style={{color:'#c54b1b'}} href="https://affiliate.shopee.com.br/" target="_blank" rel="noopener noreferrer">Portal do Afiliado Shopee</a> → Relatório → Relatório de cliques → Exportar.</p>
+    </details>
   </section>
   <section style={panel}>
     <h2 style={{fontSize:20,marginTop:0}}>Importar relatório oficial de cliques Shopee</h2>
