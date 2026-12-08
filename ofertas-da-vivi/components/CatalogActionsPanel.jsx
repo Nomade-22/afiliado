@@ -10,6 +10,8 @@ export default function CatalogActionsPanel({offers=[],onCompleted}){
  const stopRef=useRef(false);
  const [syncHistory,setSyncHistory]=useState(null),[statusBusy,setStatusBusy]=useState(false);
  const inactive=offers.filter(item=>!item.active);
+ const codes=offers.map(item=>String(item.internalCode||'')).filter(code=>/^\d{10}$/.test(code));
+ const repeatedSuffixes=codes.length-new Set(codes.map(code=>code.slice(-4))).size;
  const missingPrices=offers.filter(item=>item.origin==='vitrine'&&!(Number(item.price)>0));
  const needsDetails=offers.filter(item=>
   !item.description||!Array.isArray(item.images)||item.images.length<2||
@@ -84,6 +86,22 @@ export default function CatalogActionsPanel({offers=[],onCompleted}){
   }
  }
 
+ async function resequenceCodes(){
+  if(running||!repeatedSuffixes)return;
+  if(!window.confirm('Corrigir '+Math.min(repeatedSuffixes,3)+' código(s) repetido(s) e gerar novos links com Sub IDs correspondentes? Os códigos anteriores ficarão no histórico.'))return;
+  setRunning('codes');setNotice(null);
+  try{
+   const response=await fetch('/api/admin/products/resequence',{method:'POST',cache:'no-store'});
+   if(response.status===401){window.location.href='/adm/login';return}
+   const data=await response.json();
+   if(!response.ok)throw Error(data.error||'Falha na atualização.');
+   const results=data.results||[];
+   await onCompleted?.();
+   setNotice({kind:results.some(r=>!r.ok)?'warning':'success',message:
+    data.updated+' código(s) e Sub ID(s) atualizados. '+results.map(r=>r.ok?r.oldCode+' → '+r.newCode:r.oldCode+': '+r.error).join(' | ')});
+  }catch(error){setNotice({kind:'warning',message:String(error?.message||error)})}
+  finally{setRunning(null)}
+ }
  async function updateMissingPrices(){
   if(running||!missingPrices.length)return;
   setRunning('prices');setNotice(null);stopRef.current=false;
@@ -196,7 +214,9 @@ export default function CatalogActionsPanel({offers=[],onCompleted}){
     onClick={forceSyncNow}><RefreshCw size={18}/> Forçar sincronização agora ({offers.length})</button>
    <button type="button" className="btn btn-outline" disabled={Boolean(running)||!missingPrices.length}
     onClick={updateMissingPrices}><RefreshCw size={18}/> Buscar preços faltantes da vitrine ({missingPrices.length})</button>
-   {running&&<button type="button" className="btn btn-outline" onClick={()=>{stopRef.current=true}}>
+   {repeatedSuffixes>0&&<button type="button" className="btn btn-outline" disabled={Boolean(running)}
+    onClick={resequenceCodes}><RefreshCw size={18}/> {running==='codes'?'Corrigindo códigos e Sub IDs…':'Corrigir sequenciais e Sub IDs ('+repeatedSuffixes+')'}</button>}
+   {running&&running!=='codes'&&<button type="button" className="btn btn-outline" onClick={()=>{stopRef.current=true}}>
     <PauseCircle size={17}/> Parar após o lote
    </button>}
   </div>
