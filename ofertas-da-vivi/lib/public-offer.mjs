@@ -1,7 +1,7 @@
 // Envie só campos necessários ao público; novos campos ADM ficam privados por padrão.
 export function publicOfferCode(code){
  const value=String(code??'').trim();
- return value?value.slice(-4):null;
+ return value||null;
 }
 const catalogFields=['id','title','category','price','oldPrice','priceMax','discount',
  'verifiedDiscount','discountSource','discountCheckedAt','image','featured','active',
