@@ -14,7 +14,7 @@ const validAffiliateUrl=(value)=>{
 };
 const finite=(value)=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):null;
 
-export async function shopeeQuery(query){
+export async function shopeeQuery(query,{timeoutMs=16000}={}){
  if(!hasShopeeCredentials())throw Error('Credenciais da API Shopee não configuradas no servidor.');
  const appId=process.env.SHOPEE_APP_ID.trim();
  const secret=process.env.SHOPEE_APP_SECRET.trim();
@@ -26,7 +26,7 @@ export async function shopeeQuery(query){
    'Content-Type':'application/json',
    'Authorization':`SHA256 Credential=${appId}, Timestamp=${ts}, Signature=${sig}`
   },
-  body,cache:'no-store',signal:AbortSignal.timeout(16000)
+  body,cache:'no-store',signal:AbortSignal.timeout(timeoutMs)
  });
  if(!resp.ok)throw Error(`API Shopee retornou HTTP ${resp.status}`);
  const result=await resp.json();

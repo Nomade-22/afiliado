@@ -22,16 +22,16 @@ export function canonicalShopeeItem(ids){
  * Segue apenas redirecionamentos públicos HTTPS da Shopee; nunca consulta
  * endpoints internos, usa cookies, ou tenta contornar proteções.
  */
-export async function identifyShopeeLink(input){
+export async function identifyShopeeLink(input,{maxRedirects=5,timeoutMs=4500}={}){
  let url=String(input||'').trim();
  if(!isShopeeLink(url))return {ids:null,reason:'INVALID_SHOPEE_URL'};
- for(let i=0;i<5;i++){
+ for(let i=0;i<maxRedirects;i++){
   const ids=parseShopeeItemIds(url);
   if(ids)return {ids,canonicalUrl:canonicalShopeeItem(ids),reason:'RESOLVED',redirectCount:i};
   try{
    const response=await fetch(url,{
     method:'GET',redirect:'manual',cache:'no-store',
-    signal:AbortSignal.timeout(4500),
+    signal:AbortSignal.timeout(timeoutMs),
     headers:{'Accept':'text/html,application/xhtml+xml'}
    });
    if(![301,302,303,307,308].includes(response.status)){
@@ -45,6 +45,8 @@ export async function identifyShopeeLink(input){
    url=next;
   }catch{return {ids:null,reason:'SHORT_LINK_NETWORK_ERROR'}}
  }
+ const ids=parseShopeeItemIds(url);
+ if(ids)return {ids,canonicalUrl:canonicalShopeeItem(ids),reason:'RESOLVED',redirectCount:maxRedirects};
  return {ids:null,reason:'TOO_MANY_REDIRECTS'};
 }
 function decodeHtmlText(value){

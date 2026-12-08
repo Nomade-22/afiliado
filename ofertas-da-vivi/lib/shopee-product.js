@@ -4,7 +4,7 @@ import {parseShopeeItemIds,identifyShopeeLink,getPublicShopeeItemMetadata} from 
 // productOfferV2 é uma API de afiliados. Descrição completa, galeria e estoque
 // não devem ser presumidos: consultamos o schema e os dados disponíveis.
 const wantedFields=[
- 'itemId','shopId','productName','productLink','imageUrl','priceMin','priceMax',
+ 'itemId','shopId','productName','productLink','imageUrl','price','priceMin','priceMax',
  'priceDiscountRate','sales','ratingStar','shopName','shopType','commissionRate',
  'sellerCommissionRate','shopeeCommissionRate','commission',
  'periodStartTime','periodEndTime','description','productDescription',
@@ -83,6 +83,17 @@ async function findExactAffiliateOffer(offer,ids){
  if(!hasShopeeCredentials())return {matched:false,reason:'AFFILIATE_CREDENTIALS_MISSING'};
  const fields=await getOfferFields();
  const selection=fields.join(' ');
+ if(ids&&/^\d{1,19}$/.test(ids.itemId)&&/^\d{1,19}$/.test(ids.shopId)){
+  try{
+   const data=await shopeeQuery(`{productOfferV2(itemId:${ids.itemId},shopId:${ids.shopId},page:1,limit:5){nodes{${selection}}}}`);
+   const matched=(data?.productOfferV2?.nodes||[]).find(n=>strongMatch(n,offer,ids));
+   if(matched)return {matched:true,item:matched};
+   return {matched:false,reason:'PRODUCT_NOT_IN_AFFILIATE_RESULTS'};
+  }catch(error){
+   if(!/unknown argument|cannot query field|unknown field/i.test(String(error?.message)))return {matched:false,reason:'AFFILIATE_QUERY_UNAVAILABLE'};
+   // Only fall back to the previous search when the schema rejects the exact query.
+  }
+ }
  const terms=shortKeywords(offer.title);
  for(const term of terms){
   try{
@@ -156,7 +167,7 @@ export async function getShopeeProductMetadata(offer){
   title:a?.productName||offer.title,
   shopName:a?.shopName||null,
   shopType:normalizeShopType(a?.shopType),
-  priceMin:numberOrNull(a?.priceMin),
+  priceMin:(numberOrNull(a?.priceMin)>0?numberOrNull(a?.priceMin):numberOrNull(a?.price)),
   priceMax:numberOrNull(a?.priceMax),
   discountRate:numberOrNull(a?.priceDiscountRate),
   sales:numberOrNull(a?.sales),
