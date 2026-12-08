@@ -4,9 +4,9 @@ import {defaultSettings} from './demo';
 import {toPublicOffer,toPublicDetail} from './public-offer.mjs';
 import {matchExisting,offerIdentityKeys} from './product-identity';
 
-const CATALOG='vivi-public-catalog-v3';
+const CATALOG='vivi-public-catalog-v4';
 const SETTINGS='vivi-public-settings-v3';
-const productTag=id=>'vivi-public-product-v3:'+id;
+const productTag=id=>'vivi-public-product-v4:'+id;
 
 async function database(){
  const sql=await getExistingDB();
