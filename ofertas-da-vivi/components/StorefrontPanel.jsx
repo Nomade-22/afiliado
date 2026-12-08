@@ -44,7 +44,7 @@ export default function StorefrontPanel({onImported}={}){
   });
   if(!unique.length){setMessage({error:false,text:'Não há itens novos para importar nesta página.'});return}
   setImporting(true);cancelRef.current=false;setMessage(null);
-  let added=0,skipped=0,failures=0,finished=0,partialError='';
+  let added=0,skipped=0,failures=0,finished=0,pricesFound=0,pricesMissing=0,partialError='';
   setProgress({done:0,total:unique.length,added:0,skipped:0});
   for(let i=0;i<unique.length;i+=8){
    if(cancelRef.current)break;
@@ -58,6 +58,7 @@ export default function StorefrontPanel({onImported}={}){
     const data=await response.json();
     if(!response.ok)throw Error(data.error||'Erro ao importar lote');
     added+=data.imported||0;
+    pricesFound+=data.pricesFound||0;pricesMissing+=data.pricesMissing||0;
     skipped+=data.skipped||0;
     failures+=(data.errors||[]).length;
     const handled=new Set([...(data.importedIds||[]),...(data.skippedIds||[])]);
@@ -77,6 +78,7 @@ export default function StorefrontPanel({onImported}={}){
   setMessage({
    error:!!partialError,
    text:`Importação finalizada: ${added} novo(s), ${skipped} já cadastrado(s)/ignorado(s).`+
+    (added?` ${pricesFound} com preço confirmado pela API e ${pricesMissing} sem preço confirmado.`:'')+
     (failures?` ${failures} alerta(s) de link.`:'')+
     (cancelRef.current?' Operação interrompida após os lotes concluídos.':'')+
     (partialError?' Erro no lote seguinte: '+partialError:'')+
@@ -127,7 +129,7 @@ export default function StorefrontPanel({onImported}={}){
     <progress value={progress.done} max={progress.total||1}/>
     {importing&&<button style={{...outline,padding:8,fontSize:12}} onClick={()=>{cancelRef.current=true}}><XCircle size={15}/> Parar após o lote atual</button>}
    </div>}
-   <p style={details}>A importação é feita automaticamente em lotes de 8. Produtos repetidos são ignorados, e os novos entram <b>inativos</b> para revisão. Os que a vitrine não informa preço continuam sem valor cadastrado.</p>
+   <p style={details}>A importação é feita automaticamente em lotes de 8. Produtos repetidos são ignorados, e os novos entram <b>inativos</b> para revisão. Durante a importação, consultamos o preço na API oficial. Se não for confirmado, o produto continua sem valor cadastrado.</p>
    {info.importedStatusAvailable===false&&<p className="vivi-notice vivi-notice-error">Não foi possível conferir duplicatas antecipadamente. O servidor ainda tentará impedir a inclusão de produtos já cadastrados.</p>}
    <div className="vivi-storefront-list">
     {filtered.map(item=><div key={item.id} className={'vivi-storefront-item '+(item.imported?'vivi-item-imported':'')}>

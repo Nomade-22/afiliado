@@ -10,6 +10,7 @@ export default function CatalogActionsPanel({offers=[],onCompleted}){
  const stopRef=useRef(false);
  const [syncHistory,setSyncHistory]=useState(null),[statusBusy,setStatusBusy]=useState(false);
  const inactive=offers.filter(item=>!item.active);
+ const missingPrices=offers.filter(item=>item.origin==='vitrine'&&!(Number(item.price)>0));
  const needsDetails=offers.filter(item=>
   !item.description||!Array.isArray(item.images)||item.images.length<2||
   !item.discountCheckedAt||Date.now()-new Date(item.discountCheckedAt).getTime()>24*3600*1000
@@ -83,6 +84,34 @@ export default function CatalogActionsPanel({offers=[],onCompleted}){
   }
  }
 
+ async function updateMissingPrices(){
+  if(running||!missingPrices.length)return;
+  setRunning('prices');setNotice(null);stopRef.current=false;
+  let updated=0,missing=0,processed=0,failed=false;
+  setProgress({processed,total:missingPrices.length});
+  try{
+   for(let i=0;i<missingPrices.length&&!stopRef.current;i+=3){
+    const batch=missingPrices.slice(i,i+3);
+    const response=await fetch('/api/admin/products/missing-prices',{
+     method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+     body:JSON.stringify({ids:batch.map(item=>item.id)})
+    });
+    if(response.status===401){window.location.href='/adm/login';return}
+    const data=await response.json();
+    if(!response.ok)throw Error(data.error||'Falha na consulta.');
+    updated+=data.updated;missing+=data.missing;processed+=batch.length;
+    setProgress({processed,total:missingPrices.length});
+   }
+  }catch{failed=true}
+  finally{
+   setRunning(null);setProgress(null);
+   try{await onCompleted?.()}catch{}
+   setNotice({kind:failed||missing?'warning':'success',message:
+    updated+' preço(s) confirmado(s) pela Shopee; '+missing+' sem preço confirmado. '+
+    (failed?'Consulta interrompida por uma falha. ':stopRef.current?'Consulta interrompida. ':'')+
+    'Preços já cadastrados e links preservados.'});
+  }
+ }
  async function execute(mode){
   if(running)return;
   const selected=mode==='publish'?inactive:needsDetails;
@@ -165,6 +194,8 @@ export default function CatalogActionsPanel({offers=[],onCompleted}){
     onClick={()=>execute('publish')}><Globe2 size={18}/> Ativar todos no site ({inactive.length})</button>
    <button type="button" className="btn btn-outline" disabled={Boolean(running)||!offers.length}
     onClick={forceSyncNow}><RefreshCw size={18}/> Forçar sincronização agora ({offers.length})</button>
+   <button type="button" className="btn btn-outline" disabled={Boolean(running)||!missingPrices.length}
+    onClick={updateMissingPrices}><RefreshCw size={18}/> Buscar preços faltantes da vitrine ({missingPrices.length})</button>
    {running&&<button type="button" className="btn btn-outline" onClick={()=>{stopRef.current=true}}>
     <PauseCircle size={17}/> Parar após o lote
    </button>}

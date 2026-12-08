@@ -3,6 +3,7 @@ import {getStorefrontPage} from '../../../../../lib/storefront';
 import {generateProductAffiliateLink,isShopeeLink} from '../../../../../lib/shopee-links';
 import {allocateInternalCode} from '../../../../../lib/product-codes';
 import {getDB} from '../../../../../lib/db';
+import {getVitrinePrice} from '../../../../../lib/shopee-vitrine-price';
 import {knownOfferKeys,matchExisting,primaryOfferKey,offerIdentityKeys} from '../../../../../lib/product-identity';
 
 export const runtime='nodejs';
@@ -27,7 +28,7 @@ export async function POST(req){
   if(chosen.length!==ids.length)return Response.json({error:'A página da vitrine mudou. Atualize antes de importar.'},{status:409,headers});
   const existing=await sql`SELECT id,title,image,url,product_link,item_id,shop_id,dedupe_key FROM vivi_offers`;
   const seen=knownOfferKeys(existing);
-  let imported=0,skipped=0;
+  let imported=0,skipped=0,pricesFound=0,pricesMissing=0;
   const importedIds=[],skippedIds=[],errors=[];
   const processing=[];
   for(const item of chosen){
@@ -51,28 +52,34 @@ export async function POST(req){
     let code;
     try{
      code=await allocateInternalCode(sql);
-     const converted=await generateProductAffiliateLink(item.url,code);
-     const identity=primaryOfferKey(item);
+     const [converted,pricing]=await Promise.all([generateProductAffiliateLink(item.url,code),getVitrinePrice(item)]);
+     const productKey=pricing.ids?'product:'+pricing.ids.shopId+':'+pricing.ids.itemId:null;
+     const oldKey=primaryOfferKey(item);
+     if(productKey&&productKey!==oldKey&&seen.has(productKey))return {kind:'skipped',id:item.linkId};
+     if(productKey)seen.add(productKey);
+     const identity=productKey||oldKey;
      const saved=await sql`INSERT INTO vivi_offers
       (id,title,category,price,old_price,image,url,featured,active,origin,
        affiliate_link_source,affiliate_sub_ids,affiliate_status,internal_code,
-       imported_at,product_link,dedupe_key,updated_at)
-      VALUES (${item.id},${item.title},${item.category},NULL,NULL,
+       imported_at,product_link,dedupe_key,updated_at,item_id,shop_id,price_max,price_discount_rate,discount_checked_at,updated_from_api_at)
+      VALUES (${item.id},${item.title},${item.category},${pricing.price},NULL,
        ${item.image||''},${converted.shortLink},false,false,'vitrine',
        'generateShortLink',${converted.usedSubId},'verified',${code},NOW(),
-       ${item.url},${identity},NOW())
+       ${item.url},${identity},NOW(),${pricing.ids?.itemId??null},${pricing.ids?.shopId??null},
+       ${pricing.priceMax??null},${pricing.discountRate??null},CASE WHEN ${pricing.price!==null} THEN NOW() ELSE NULL END,
+       CASE WHEN ${pricing.price!==null} THEN NOW() ELSE NULL END)
       ON CONFLICT DO NOTHING RETURNING id`;
-     return saved.length?{kind:'imported',id:item.linkId,code}:{kind:'skipped',id:item.linkId};
+     return saved.length?{kind:'imported',id:item.linkId,code,priceFound:pricing.price!==null}:{kind:'skipped',id:item.linkId};
     }catch(e){return {kind:'error',id:item.linkId,message:String(e?.message||'Erro ao converter').slice(0,160)}}
    }));
    for(const r of result){
-    if(r.kind==='imported'){imported++;importedIds.push(r.id)}
+    if(r.kind==='imported'){imported++;importedIds.push(r.id);if(r.priceFound)pricesFound++;else pricesMissing++;}
     else if(r.kind==='skipped'){skipped++;skippedIds.push(r.id)}
     else errors.push({id:r.id,message:r.message});
    }
   }
   return Response.json({
-    ok:true,imported,skipped,importedIds,skippedIds,errors,
+    ok:true,imported,skipped,pricesFound,pricesMissing,importedIds,skippedIds,errors,
     message:imported+' novo(s) com código interno e Sub ID confirmado pela Shopee; '+skipped+
      ' ignorado(s). '+(errors.length?errors.length+' falha(s) de conversão (não publicados).':'')
   },{headers});
