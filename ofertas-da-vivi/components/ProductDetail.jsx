@@ -58,8 +58,7 @@ export default function ProductDetail({offer,themeSettings={}}){
   </div>
   <section className="vivi-product-description">
    <h2>Descrição e informações do produto</h2>
-   {description?<p style={{whiteSpace:'pre-wrap'}}>{description}</p>:
-    <p>A descrição completa e as especificações do anúncio não foram disponibilizadas pela API de Afiliados. Consulte a página da Shopee para conferir características, tamanhos, variações e condições de entrega.</p>}
+   {description?.trim()?<p style={{whiteSpace:'pre-wrap'}}>{description}</p>:<p>Sem descrição</p>}
    <div className="vivi-product-sourced">
     <Tag size={17}/> {offer.category||'Outros'} <span>·</span> <ShieldCheck size={17}/> Link de afiliado
    </div>
